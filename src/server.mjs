@@ -284,6 +284,17 @@ function resolveHistoryWindow(params) {
   return { windowMs: Math.floor(n) };
 }
 
+
+async function resolveStatusMap(amqRoot) {
+  const deliveryMode = process.env.AMQ_DOORBELL_BACKEND || process.env.AMQ_DELIVERY || "herdr";
+  if (deliveryMode === "opencode-session" || deliveryMode === "opencode-v2") {
+    return getOpencodeSessionStatusMap({
+      handles: getAgentHandles(amqRoot) || [],
+      directory: path.resolve(path.dirname(amqRoot)),
+    });
+  }
+  return getHerdrStatusMap({ amqRoot });
+}
 export function startWebServer({
   port = 8505,
   host = process.env.AGMAIL_HOST || "127.0.0.1",
@@ -351,7 +362,7 @@ export function startWebServer({
 
   async function refreshHerdrCache() {
     try {
-      herdrStatusCache = await getHerdrStatusMap({ amqRoot });
+      herdrStatusCache = await resolveStatusMap(amqRoot);
     } catch {}
   }
 
@@ -945,7 +956,7 @@ export function startWebServer({
     if ((pathname === "/api/metrics" || pathname === "/api/alerts") && req.method === "GET") {
       const repoRoot = path.resolve(path.dirname(amqRoot));
       const board = loadBoard(repoRoot, amqRoot);
-      const statusMap = await getHerdrStatusMap({ amqRoot });
+      const statusMap = await resolveStatusMap(amqRoot);
       const { metrics: coordinator } = await buildCoordinatorMetricsWithWorkAge({
         handles: getAgentHandles(amqRoot),
         agentStatuses: Object.fromEntries(statusMap),
@@ -982,7 +993,7 @@ export function startWebServer({
     if (pathname === "/api/board" && req.method === "GET") {
       const repoRoot = path.resolve(path.dirname(amqRoot));
       const board = loadBoard(repoRoot, amqRoot);
-      const statusMap = await getHerdrStatusMap({ amqRoot });
+      const statusMap = await resolveStatusMap(amqRoot);
       // The async wrapper resolves cited-commit dates with git, then delegates to the
       // sync builder. Work-age is report-only and degrades to "undated" on any failure,
       // so it can never take /api/board down.

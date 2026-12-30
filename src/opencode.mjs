@@ -150,3 +150,41 @@ export function getOpencodeSessionStatusForHandle(handle, { directory, titlePref
     return "missing";
   }
 }
+
+
+/**
+ * Map<handle, activity> compatible with server/herdr status cache shape.
+ * Lets AGmail show agent presence when using opencode-session backend.
+ */
+export function getOpencodeSessionStatusMap({ handles = [], directory, titlePrefix = "amq:" } = {}, options = {}) {
+  const map = new Map();
+  let activeData = {};
+  let items = [];
+  try {
+    const active = getActiveOpencodeSessions(options);
+    activeData = active?.data || active || {};
+  } catch {}
+  try {
+    const listed = listOpencodeSessions({ directory, limit: 200 }, options);
+    items = Array.isArray(listed?.data) ? listed.data : Array.isArray(listed) ? listed : [];
+  } catch {
+    return map;
+  }
+  const byTitle = new Map(items.filter(s => s && s.title).map(s => [s.title, s]));
+  for (const handle of handles) {
+    const found = byTitle.get(titlePrefix + handle);
+    const running = found && found.id && activeData[found.id] && activeData[found.id].type === "running";
+    map.set(handle, {
+      herdrHandle: handle,
+      herdrStatus: found ? (running ? "working" : "idle") : "idle",
+      herdrPaneId: "",
+      herdrWorkspaceId: "",
+      terminalTitle: found ? ("opencode-session:" + found.id) : "",
+      metadataTitle: "",
+      runtimeModel: null,
+      opencodeSessionId: found ? (found.id || null) : null,
+      observedAt: new Date().toISOString(),
+    });
+  }
+  return map;
+}

@@ -420,6 +420,21 @@ export async function launchFleet(amqRoot, repoRoot, options = {}) {
       // fleet-wide `kind` used to be compared against every pane, which meant a single
       // non-default agent could never be recognised as already running.
       const kind = resolveKind(agent, fleetDefaultKind);
+      // v2 one-service-many-sessions: provision a session, no opencode process/pane.
+      if (kind === "opencode-session" || kind === "opencode-v2") {
+        if (dryRun) { result.wouldLaunch.push(handle); continue; }
+        try {
+          const ensured = ensureOpencodeSessionForHandle(handle, {
+            directory: agent.worktree || repoRoot,
+            agent: handle,
+            metadata: { amqHandle: handle, source: "herdr-plugin-amq-fleet" },
+          });
+          result.launched.push({ handle, kind, sessionId: ensured?.session?.id || null, created: ensured?.created ?? null });
+        } catch (error) {
+          result.failed.push({ handle, error: error.message || String(error) });
+        }
+        continue;
+      }
       const panes = matchingFleetPanes(agent, liveAgents, currentPaneId);
       const currentPane = panes.find((pane) => pane.pane_id === currentPaneId);
       if (currentPane) {
