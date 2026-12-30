@@ -1523,34 +1523,7 @@ import { createInitialState } from './state.js?v=1';
 
   // ─── Global Window Helpers for Lightbox & Code Copy ─────────────────────────
 
-  window.openImageLightbox = function (url, filename) {
-    lightboxImg.src = url;
-    lightboxTitle.textContent = filename || "Image Preview";
-    lightboxDownloadLink.href = url;
-    lightboxModal.classList.remove("hidden");
-  };
-
-  window.closeLightbox = function () {
-    lightboxModal.classList.add("hidden");
-    lightboxImg.src = "";
-  };
-
-  lightboxCloseBtn.addEventListener("click", window.closeLightbox);
-  lightboxBackdrop.addEventListener("click", window.closeLightbox);
-
-  window.copyCode = function (btn) {
-    const pre = btn.closest(".code-block-wrapper").querySelector("pre code");
-    if (!pre) return;
-    navigator.clipboard.writeText(pre.innerText).then(() => {
-      const original = btn.textContent;
-      btn.textContent = "Copied!";
-      btn.style.color = "#81c995";
-      setTimeout(() => {
-        btn.textContent = original;
-        btn.style.color = "";
-      }, 1500);
-    });
-  };
+  wireGlobals({ lightboxImg, lightboxTitle, lightboxDownloadLink, lightboxModal, lightboxCloseBtn, lightboxBackdrop });
 
   // ─── Utilities ─────────────────────────────────────────────────────────────
 
