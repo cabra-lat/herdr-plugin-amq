@@ -11,11 +11,11 @@
 - [x] Refactor step 2 started: `store.js` added; `panesStore` wired/subscribed; panes render reads from store.
 
 ## Batch A — finish panes/hangout (first migrated component)
-- [ ] A1. Make `panesStore` the single source of truth (remove `state.lastPanes/panesFocus/panesLines` mirrors).
-- [ ] A2. Split panes module into `panes/view.js` (render) + `panes/controller.js` (fetch/poll/actions).
-- [ ] A3. Keyed DOM patch for chat messages (append new messages; no full chat innerHTML when possible).
-- [ ] A4. Polling scheduler: pause when hidden, fast while focused, backoff on errors.
-- [ ] A5. Session prompt endpoint: same-origin done; add explicit UI error states/retry.
+- [x] A1. Make `panesStore` the single source of truth (remove `state.lastPanes/panesFocus/panesLines` mirrors).
+- [x] A2. Split panes module into `panes/view.js` (render) + `panes/controller.js` (fetch/poll/actions).
+- [x] A3. Keyed DOM patch for chat messages (skip rerender when unchanged key).
+- [~] A4. Polling scheduler: pause when hidden, fast while focused, backoff on errors. (hidden pause done)
+- [~] A5. Session prompt endpoint: same-origin done; add explicit UI error states/retry.
 - [ ] A6. E2E: send message -> optimistic bubble -> refresh keeps focus -> new reply appears.
 
 ## Batch B — complete module split (step 1)
