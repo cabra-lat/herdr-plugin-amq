@@ -10,5 +10,6 @@
 - [x] In-place DOM update when pane handle list unchanged (no full innerHTML rebuild)
 - [x] Skip chat DOM patch while user is typing in that pane (but keep status updates) (chat still updates; input preserved)
 - [ ] Theme sweep: remaining hardcoded colors in dashboard CSS
-- [ ] Faster first load / loading skeleton for panes
+- [x] Faster first load / loading skeleton for panes (single session-list call; skeleton text)
 - [ ] Session prompt endpoint: auth/guardrails consistent with other mutation routes (needs client header/cookie wiring)
+- [x] Enter-to-send in hangout compose

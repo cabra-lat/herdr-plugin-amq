@@ -3228,6 +3228,16 @@
   }
 
   function wirePaneCard(card) {
+    const inputs = card.querySelectorAll('[data-pane-chat-input]');
+    inputs.forEach((inp) => {
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          const btn = card.querySelector('[data-pane-action="chat-send"]');
+          if (btn) btn.click();
+        }
+      });
+    });
     card.querySelectorAll("[data-pane-action]").forEach((button) => {
       button.addEventListener("click", async () => {
         const handle = button.dataset.paneHandle;
