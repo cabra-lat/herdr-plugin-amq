@@ -61,5 +61,31 @@ export function renderThreadList(threads, deps) {
     });
   });
 
-  attachStarListeners();
+  attachStarListeners({ state, mailListEl, renderList });
+}
+
+
+export function attachStarListeners(deps) {
+  const { state, mailListEl, renderList } = deps;
+  mailListEl.querySelectorAll(".star-btn").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.starId;
+      if (state.starredIds.has(id)) state.starredIds.delete(id);
+      else state.starredIds.add(id);
+      localStorage.setItem("agmail_starred", JSON.stringify([...state.starredIds]));
+      renderList();
+    });
+  });
+}
+
+export function syncSelectedMailRow(deps) {
+  const { state, mailListEl } = deps;
+  mailListEl.querySelectorAll(".mail-row").forEach((row) => {
+    const selected = state.viewMode === "threads"
+      ? row.dataset.threadId === state.selectedThreadId
+      : row.dataset.msgId === state.selectedMessageId;
+    row.classList.toggle("selected", selected);
+    row.setAttribute("aria-current", selected ? "true" : "false");
+  });
 }

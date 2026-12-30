@@ -1,7 +1,7 @@
 import { paneCardInnerHTML, wirePaneCard } from './panes.js?v=1';
 import { renderBoard as renderBoardView } from './board.js?v=1';
 import { renderCoordinatorMetrics as renderCoordinatorMetricsView } from './metrics.js?v=1';
-import { renderThreadList as renderThreadListView } from './mail.js?v=1';
+import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView } from './mail.js?v=1';
 import { escapeHtml, formatMetricDuration } from './util.js?v=1';
 import { getJSON, postJSON } from './api.js?v=1';
 // AGmail Client Application
@@ -1267,31 +1267,9 @@ import { getJSON, postJSON } from './api.js?v=1';
     attachStarListeners();
   }
 
-  function attachStarListeners() {
-    mailListEl.querySelectorAll(".star-btn").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const id = btn.dataset.starId;
-        if (state.starredIds.has(id)) {
-          state.starredIds.delete(id);
-        } else {
-          state.starredIds.add(id);
-        }
-        localStorage.setItem("agmail_starred", JSON.stringify([...state.starredIds]));
-        renderList();
-      });
-    });
-  }
+  function attachStarListeners() { return attachStarListenersView({ state, mailListEl, renderList }); }
 
-  function syncSelectedMailRow() {
-    mailListEl.querySelectorAll(".mail-row").forEach((row) => {
-      const selected = state.viewMode === "threads"
-        ? row.dataset.threadId === state.selectedThreadId
-        : row.dataset.msgId === state.selectedMessageId;
-      row.classList.toggle("selected", selected);
-      row.setAttribute("aria-current", selected ? "true" : "false");
-    });
-  }
+  function syncSelectedMailRow() { return syncSelectedMailRowView({ state, mailListEl }); }
 
   function showMessageDetail() {
     state.detailOpen = true;
