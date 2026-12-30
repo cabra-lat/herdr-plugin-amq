@@ -11,7 +11,7 @@ import { createStore } from './store.js?v=1';
   const t = i18n?.t || ((key) => key);
   const setLocale = i18n?.setLocale || (() => false);
   const applyTranslations = i18n?.applyTranslations || (() => {});
-  const panesStore = createStore({ panes: [], focus: null });
+  const panesStore = createStore({ panes: [], focus: null, lines: 40 });
   panesStore.subscribe(() => { if (state.currentView === 'panes') renderPaneCards(); });
   const state = {
     activeAccount: "all",
@@ -2992,6 +2992,7 @@ import { createStore } from './store.js?v=1';
   // fullscreen-width, with its parsed status header.
   function openPanesFocus(handle) {
     state.panesFocus = handle || null;
+    panesStore.setState({ focus: state.panesFocus });
     if (window.innerWidth <= 768) {
       document.body.classList.remove("sidebar-open");
       sidebarBackdrop?.classList.add("hidden");
@@ -3543,6 +3544,7 @@ import { createStore } from './store.js?v=1';
     refreshPanesBtn?.addEventListener("click", () => fetchPanes());
     panesLinesSelect?.addEventListener("change", () => {
       state.panesLines = parseInt(panesLinesSelect.value, 10) || 40;
+      panesStore.setState({ lines: state.panesLines });
       fetchPanes();
     });
     clearPanesFocusBtn?.addEventListener("click", () => openPanesFocus(null));
