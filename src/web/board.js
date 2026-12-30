@@ -517,3 +517,23 @@ export function openTaskSheet(taskId, deps) {
   }
 
 
+
+export async function fetchBoard(deps) {
+  const { state, agentActivityDialog, renderAgentActivity, renderCoordinatorMetrics, renderPaneCards, renderBoard, renderTaskOwnerTip, boardTotalCountEl, taskModalBackdrop } = deps;
+  try {
+    const limit = state.doneLimit ?? 25;
+    const res = await fetch(`/api/board?doneLimit=${encodeURIComponent(limit)}`);
+    const data = await res.json();
+    if (data.ok) {
+      state.board = data;
+      if (agentActivityDialog?.open) renderAgentActivity();
+      renderCoordinatorMetrics();
+      if (state.currentView === "panes") renderPaneCards();
+      if (boardTotalCountEl) boardTotalCountEl.textContent = data.stats?.total || 0;
+      if (state.currentView === "board") renderBoard();
+      if (taskModalBackdrop && !taskModalBackdrop.classList.contains("hidden")) renderTaskOwnerTip();
+    }
+  } catch (err) {
+    console.warn("[board] Failed to fetch board:", err.message);
+  }
+}

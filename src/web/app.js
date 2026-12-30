@@ -1,5 +1,5 @@
 import { paneCardInnerHTML, wirePaneCard, renderPaneChat } from './panes.js?v=1';
-import { renderBoard as renderBoardView, moveTaskCard as moveTaskCardView, deleteTaskCard as deleteTaskCardView, closeTaskSheet as closeTaskSheetView, renderSheetTransmissions as renderSheetTransmissionsView, openTaskSheet as openTaskSheetView } from './board.js?v=1';
+import { renderBoard as renderBoardView, moveTaskCard as moveTaskCardView, deleteTaskCard as deleteTaskCardView, closeTaskSheet as closeTaskSheetView, renderSheetTransmissions as renderSheetTransmissionsView, openTaskSheet as openTaskSheetView, fetchBoard as fetchBoardView } from './board.js?v=1';
 import { renderCoordinatorMetrics as renderCoordinatorMetricsView, wireMetricsHandlers } from './metrics.js?v=1';
 import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView, markMessageRead as markMessageReadView, markThreadRead as markThreadReadView, openThread as openThreadView, openSingleMessage as openSingleMessageView, renderFlatList as renderFlatListView, getContextualSmartReplies as getContextualSmartRepliesView, renderMessageSourceTools as renderMessageSourceToolsView, wireMessageSourceTools as wireMessageSourceToolsView, renderAttachmentsSection as renderAttachmentsSectionView, wireComposeSend } from './mail.js?v=1';
 import { escapeHtml, formatMetricDuration, renderMarkdown, formatTimestamp, levenshtein, highlightTerms } from './util.js?v=1';
@@ -1971,33 +1971,7 @@ import { createInitialState } from './state.js?v=1';
 
   // ─── Swarm Coordination Kanban Board ───────────────────────────────────────
 
-  async function fetchBoard() {
-    try {
-      // The done column is an archive that grows forever; it is bounded server-side and
-      // the limit is raised on demand rather than shipping every completed card on
-      // every refresh.
-      const limit = state.doneLimit ?? 25;
-      const res = await fetch(`/api/board?doneLimit=${encodeURIComponent(limit)}`);
-      const data = await res.json();
-      if (data.ok) {
-         state.board = data;
-         if (agentActivityDialog?.open) renderAgentActivity();
-         renderCoordinatorMetrics();
-         if (state.currentView === "panes") renderPaneCards();
-        if (boardTotalCountEl) {
-          boardTotalCountEl.textContent = data.stats?.total || 0;
-        }
-        if (state.currentView === "board") {
-          renderBoard();
-        }
-        if (taskModalBackdrop && !taskModalBackdrop.classList.contains("hidden")) {
-          renderTaskOwnerTip();
-        }
-      }
-    } catch (err) {
-      console.warn("[board] Failed to fetch board:", err.message);
-    }
-  }
+  async function fetchBoard() { return fetchBoardView({ state, agentActivityDialog, renderAgentActivity, renderCoordinatorMetrics, renderPaneCards, renderBoard, renderTaskOwnerTip, boardTotalCountEl, taskModalBackdrop }); }
 
   let panesPollMs = 4000;
   let panesPollTimer = null;
