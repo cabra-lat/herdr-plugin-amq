@@ -153,7 +153,11 @@ export function renderBoard(deps) {
         </button>`;
       }
 
-      containerEl.innerHTML = cardsHtml;
+      const sig = JSON.stringify(filtered.map(c => [c.id,c.status,c.owner,c.title,c.updated,c.description,c.source]));
+      if (containerEl.dataset.sig !== sig) {
+        containerEl.innerHTML = cardsHtml;
+        containerEl.dataset.sig = sig;
+      }
     }
 
     attachKanbanListeners();
