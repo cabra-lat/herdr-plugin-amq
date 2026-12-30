@@ -3199,6 +3199,18 @@
     if (!panesGridEl) return;
     renderPanesFocusBanner();
     const list = Array.isArray(state.lastPanes) ? state.lastPanes : [];
+    // preserve chat input/focus across re-renders
+    const active = document.activeElement;
+    const activeInputHandle = active?.dataset?.paneChatInput || null;
+    const activeInputValue = activeInputHandle ? active.value : null;
+    const activeSelStart = activeInputHandle ? active.selectionStart : null;
+    const activeSelEnd = activeInputHandle ? active.selectionEnd : null;
+    // preserve scroll positions
+    const scrollByHandle = {};
+    panesGridEl.querySelectorAll('.pane-chat').forEach(el => {
+      const card = el.closest('[data-pane-handle]');
+      if (card) scrollByHandle[card.dataset.paneHandle] = { top: el.scrollTop, nearBottom: (el.scrollHeight - el.scrollTop - el.clientHeight) < 80 };
+    });
     if (!list.length) {
       panesGridEl.innerHTML = `<div class="kanban-empty">${escapeHtml(t("panes.empty"))}</div>`;
       return;
@@ -3270,7 +3282,21 @@
         }
       });
     });
-    panesGridEl.querySelectorAll('.pane-chat').forEach(el => { el.scrollTop = el.scrollHeight; });
+    panesGridEl.querySelectorAll('.pane-chat').forEach(el => {
+      const card = el.closest('[data-pane-handle]');
+      const prev = card ? scrollByHandle[card.dataset.paneHandle] : null;
+      if (prev && !prev.nearBottom && prev.top > 0) el.scrollTop = prev.top;
+      else el.scrollTop = el.scrollHeight;
+    });
+    // restore input focus/value
+    if (activeInputHandle) {
+      const inp = panesGridEl.querySelector('[data-pane-chat-input="' + CSS.escape(activeInputHandle) + '"]');
+      if (inp) {
+        if (activeInputValue !== null && inp.value !== activeInputValue) inp.value = activeInputValue;
+        inp.focus({ preventScroll: true });
+        try { if (activeSelStart != null) inp.setSelectionRange(activeSelStart, activeSelEnd); } catch {}
+      }
+    }
     requestAnimationFrame(fitVisiblePaneOutputs);
   }
 
