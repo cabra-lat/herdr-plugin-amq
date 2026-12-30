@@ -1541,24 +1541,7 @@ import { createInitialState } from './state.js?v=1';
 
   // ─── Pagination Controls Setup ──────────────────────────────────────────────
 
-  function setupPagination() {
-    if (prevPageBtn) {
-      prevPageBtn.addEventListener("click", () => {
-        if (state.page > 1) {
-          state.page--;
-          fetchData();
-        }
-      });
-    }
-    if (nextPageBtn) {
-      nextPageBtn.addEventListener("click", () => {
-        if (state.page < state.totalPages) {
-          state.page++;
-          fetchData();
-        }
-      });
-    }
-  }
+  function setupPagination() { return wirePagination({ state, prevPageBtn, nextPageBtn, fetchData }); }
 
   // ─── Right-Click Context Menu Setup ─────────────────────────────────────────
 

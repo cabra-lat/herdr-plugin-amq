@@ -613,3 +613,9 @@ export function openComposeForAgent(agent, deps) {
   openComposeBtn.click();
   if (composeToEl) composeToEl.value = agent.handle;
 }
+
+export function wirePagination(deps) {
+  const { state, prevPageBtn, nextPageBtn, fetchData } = deps;
+  prevPageBtn?.addEventListener("click", () => { if (state.page > 1) { state.page--; fetchData(); } });
+  nextPageBtn?.addEventListener("click", () => { if (state.page < state.totalPages) { state.page++; fetchData(); } });
+}
