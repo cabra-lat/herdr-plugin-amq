@@ -19,7 +19,7 @@
 - [ ] A6. E2E: send message -> optimistic bubble -> refresh keeps focus -> new reply appears.
 
 ## Batch B — complete module split (step 1)
-- [~] B1. Extract remaining mail functions to `mail.js` (list/detail/actions/render). (thread list + star/selection + show/hide done)
+- [~] B1. Extract remaining mail functions to `mail.js` (list/detail/actions/render). (thread list/open/read/detail helpers done; compose/actions remain)
 - [x] B2. Extract metrics/settings handlers to `metrics.js`.
 - [x] B3. Extract board actions/move/delete to `board.js`.
 - [x] B4. Create `dom.js` (selectors) and `state.js` (initial state factory).
