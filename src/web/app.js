@@ -468,7 +468,7 @@ import { createStore } from './store.js?v=1';
     // switching locale never leaves stale English markup in a cached view.
     renderBoard();
     renderCoordinatorMetrics();
-    if (state.currentView === "panes" || state.lastPanes) renderPaneCards();
+    if (state.currentView === "panes" || panesStore.getState().panes.length) renderPaneCards();
     // Doorbell status/cooldown/log are cached metrics data too; refresh them
     // even when Metrics is hidden so a locale switch cannot leave stale text.
     fetchCoordinatorDoorbellSettings();
@@ -2962,8 +2962,8 @@ import { createStore } from './store.js?v=1';
   async function fetchPanes() {
     if (!panesGridEl) return;
     const myGen = ++panesFetchGen;
-    const focus = panesStore.getState().focus || state.panesFocus || "";
-    const lines = panesStore.getState().lines || state.panesLines || 40;
+    const focus = panesStore.getState().focus || "";
+    const lines = panesStore.getState().lines || 40;
     const firstPaint = !panesGridEl.querySelector(".pane-card");
     if (firstPaint) {
       panesGridEl.innerHTML = `<div class="kanban-empty">${escapeHtml(t("panes.loading"))}</div>`;
@@ -2975,7 +2975,6 @@ import { createStore } from './store.js?v=1';
       const panes = await getJSON(`/api/panes?${params.toString()}`);
       if (myGen !== panesFetchGen || state.currentView !== "panes") return;
       const next = Array.isArray(panes) ? panes : [];
-      state.lastPanes = next;
       panesStore.setState({ panes: next });
       renderPaneCards();
       if (panesUpdatedAtEl) panesUpdatedAtEl.textContent = `${t("common.updated")} ${new Date().toLocaleTimeString(state.locale)}`;
@@ -2991,8 +2990,7 @@ import { createStore } from './store.js?v=1';
   // Single-lane focus: sidebar click opens Panes showing only that agent,
   // fullscreen-width, with its parsed status header.
   function openPanesFocus(handle) {
-    state.panesFocus = handle || null;
-    panesStore.setState({ focus: state.panesFocus });
+    panesStore.setState({ focus: handle || null });
     if (window.innerWidth <= 768) {
       document.body.classList.remove("sidebar-open");
       sidebarBackdrop?.classList.add("hidden");
@@ -3000,7 +2998,7 @@ import { createStore } from './store.js?v=1';
     switchView("panes");
   }
   function renderPanesFocusBanner() {
-    const focus = state.panesFocus || "";
+    const focus = panesStore.getState().focus || "";
     panesFocusBanner?.classList.toggle("hidden", !focus);
     if (panesFocusName) panesFocusName.textContent = focus;
     panesGridEl?.classList.toggle("panes-focus", Boolean(focus));
@@ -3543,8 +3541,8 @@ import { createStore } from './store.js?v=1';
     navViewMetrics?.addEventListener("click", () => switchView("metrics"));
     refreshPanesBtn?.addEventListener("click", () => fetchPanes());
     panesLinesSelect?.addEventListener("change", () => {
-      state.panesLines = parseInt(panesLinesSelect.value, 10) || 40;
-      panesStore.setState({ lines: state.panesLines });
+      const lines = parseInt(panesLinesSelect.value, 10) || 40;
+      panesStore.setState({ lines });
       fetchPanes();
     });
     clearPanesFocusBtn?.addEventListener("click", () => openPanesFocus(null));
