@@ -1,7 +1,7 @@
 import { paneCardInnerHTML, wirePaneCard, renderPaneChat } from './panes.js?v=1';
 import { renderBoard as renderBoardView, moveTaskCard as moveTaskCardView, deleteTaskCard as deleteTaskCardView } from './board.js?v=1';
 import { renderCoordinatorMetrics as renderCoordinatorMetricsView, wireMetricsHandlers } from './metrics.js?v=1';
-import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView, markMessageRead as markMessageReadView, markThreadRead as markThreadReadView, openThread as openThreadView, openSingleMessage as openSingleMessageView, renderFlatList as renderFlatListView } from './mail.js?v=1';
+import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView, markMessageRead as markMessageReadView, markThreadRead as markThreadReadView, openThread as openThreadView, openSingleMessage as openSingleMessageView, renderFlatList as renderFlatListView, getContextualSmartReplies as getContextualSmartRepliesView } from './mail.js?v=1';
 import { escapeHtml, formatMetricDuration, renderMarkdown } from './util.js?v=1';
 import { getJSON, postJSON } from './api.js?v=1';
 import { createStore } from './store.js?v=1';
@@ -1116,42 +1116,7 @@ import { createStore } from './store.js?v=1';
   }
 
 
-  function getContextualSmartReplies(subject = "", body = "", kind = "") {
-    const text = (subject + " " + body).toLowerCase();
-    if (text.includes("lock") || text.includes("contention") || text.includes("blocked")) {
-      return [
-        "Understood, clearing contention on my lane.",
-        "Lane clear, proceeding with coordination lock.",
-        "Checked, no conflicting process active.",
-      ];
-    }
-    if (text.includes("test") || text.includes("verify") || text.includes("gate") || text.includes("pass")) {
-      return [
-        "Verification pass confirmed.",
-        "Investigating test results on my branch.",
-        "Evidence confirmed in logs.",
-      ];
-    }
-    if (kind === "todo" || text.includes("todo") || text.includes("claim") || text.includes("task")) {
-      return [
-        "Ack, task claimed and starting work.",
-        "Acknowledged, on it.",
-        "Task noted, will report back with evidence.",
-      ];
-    }
-    if (text.includes("question") || text.includes("?") || text.includes("consult")) {
-      return [
-        "Reviewing the question, investigating options.",
-        "Understood, checking requirements.",
-        "Will provide details shortly.",
-      ];
-    }
-    return [
-      "Ack, received and processing.",
-      "Understood, thank you.",
-      "Acknowledged, checking status.",
-    ];
-  }
+  function getContextualSmartReplies(subject = "", body = "", kind = "") { return getContextualSmartRepliesView(subject, body, kind); }
 
   // ─── Mail List & Thread Rendering ──────────────────────────────────────────
 
