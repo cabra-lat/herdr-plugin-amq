@@ -127,3 +127,26 @@ export function promptAgentViaOpencodeSession(handle, text, dryRun = false, {
     return false;
   }
 }
+
+
+/**
+ * Status resolver for bridge: "running" if the handle's session is active,
+ * "idle" if it exists but not active (or not created yet - doorbell will create),
+ * "missing" if the opencode service can't be queried.
+ */
+export function getOpencodeSessionStatusForHandle(handle, { directory, titlePrefix = "amq:" } = {}, options = {}) {
+  try {
+    const title = `${titlePrefix}${handle}`;
+    const listed = listOpencodeSessions({ directory, search: title, limit: 100 }, options);
+    const items = Array.isArray(listed?.data) ? listed.data : Array.isArray(listed) ? listed : [];
+    const found = items.find((s) => s?.title === title);
+    if (!found?.id) return "idle"; // will be created on prompt
+    const active = getActiveOpencodeSessions(options);
+    const activeData = active?.data || active || {};
+    const entry = activeData[found.id];
+    if (entry && entry.type === "running") return "running";
+    return "idle";
+  } catch {
+    return "missing";
+  }
+}

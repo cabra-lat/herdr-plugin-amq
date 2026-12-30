@@ -15,6 +15,7 @@ import { listBacklogTasks, getAgentTaskStats, loadBoard } from "./board.mjs";
 import { buildCoordinatorMetrics, buildCoordinatorMetricsWithWorkAge, stalledCardsForOwner } from "./metrics.mjs";
 import { loadLocalTemplate, renderTemplate } from "./templates.mjs";
 import { isSafeMailIdentifier, listMaildirMessageFiles, readMaildirMessageFile, writeBoundedFileAtomic } from "./protocol.mjs";
+import { promptAgentViaOpencodeSession, getOpencodeSessionStatusForHandle } from "./opencode.mjs";
 
 const MAX_DOORBELL_PROMPT_BYTES = 64 * 1024;
 
@@ -247,8 +248,18 @@ export function healAgentName(handle, dryRun = false, run = runHerdr) {
   }
 }
 
-function promptAgent(handle, text, dryRun = false) {
+export function promptAgent(handle, text, dryRun = false) {
   const boundedText = boundDoorbellPrompt(text);
+  const mode = process.env.AMQ_DOORBELL_BACKEND || process.env.AMQ_DELIVERY || "herdr";
+
+  // OpenCode v2 mode: one shared service, one session per agent (no per-agent
+  // opencode process). The doorbell becomes a session prompt via the v2 API.
+  if (mode === "opencode-session" || mode === "opencode-v2") {
+    const amqRoot = findAmqRoot();
+    const directory = amqRoot ? getRepoRootFromAmq(amqRoot) : process.cwd();
+    return promptAgentViaOpencodeSession(handle, boundedText, dryRun, { directory });
+  }
+
   if (dryRun || process.env.HERDR_DISABLE_PROMPT === "1" || process.env.NODE_ENV === "test") {
     console.log(`[bridge] DRY: would prompt ${handle}: ${boundedText.slice(0, 60)}...`);
     return true;
@@ -967,7 +978,14 @@ export function runDoorbellPass({
   const repoRoot = givenRepoRoot || getRepoRootFromAmq(amqRoot);
   const doorbellTemplate = loadLocalTemplate(amqRoot, "doorbell");
   const validHandles = agentList.filter((handle) => typeof handle === "string" && /^[a-z0-9_-]{1,128}$/.test(handle));
-  const statusByHandle = Object.fromEntries(validHandles.map((handle) => [handle, getStatus(handle)]));
+  const deliveryMode = process.env.AMQ_DOORBELL_BACKEND || process.env.AMQ_DELIVERY || "herdr";
+  const useOpencodeSession = deliveryMode === "opencode-session" || deliveryMode === "opencode-v2";
+  const statusByHandle = Object.fromEntries(validHandles.map((handle) => [
+    handle,
+    useOpencodeSession
+      ? getOpencodeSessionStatusForHandle(handle, { directory: repoRoot })
+      : getStatus(handle),
+  ]));
   const state = injectedState || loadDeliveredState();
   state.delivered = state.delivered || {};
   state.deliveredTasks = state.deliveredTasks || {};
@@ -997,8 +1015,8 @@ export function runDoorbellPass({
 
     if (!undeliveredMsgs.length && !undeliveredTasks.length) continue;
 
-    let status = statusByHandle[handle] || getStatus(handle);
-    if (status === "missing") {
+    let status = statusByHandle[handle] || (useOpencodeSession ? getOpencodeSessionStatusForHandle(handle, { directory: repoRoot }) : getStatus(handle));
+    if (status === "missing" && !useOpencodeSession) {
       const healed = healName(
         handle,
         dryRun || !allowPrompt || process.env.HERDR_DISABLE_PROMPT === "1"

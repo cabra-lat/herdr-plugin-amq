@@ -9,6 +9,7 @@ import {
   ensureOpencodeSessionForHandle,
   promptAgentViaOpencodeSession,
 } from "../src/opencode.mjs";
+import { promptAgent } from "../src/bridge.mjs";
 
 test("runOpencodeApi builds opencode api args and parses JSON", () => {
   const calls = [];
@@ -125,5 +126,31 @@ test("promptAgentViaOpencodeSession ensures session then prompts", () => {
   } finally {
     if (prev === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = prev;
     if (prevDisable === undefined) delete process.env.HERDR_DISABLE_PROMPT; else process.env.HERDR_DISABLE_PROMPT = prevDisable;
+  }
+});
+
+
+test("promptAgent routes to opencode-session backend via env (dry-run)", () => {
+  const prev = process.env.AMQ_DOORBELL_BACKEND;
+  process.env.AMQ_DOORBELL_BACKEND = "opencode-session";
+  try {
+    const ok = promptAgent("qa", "hello", true);
+    assert.equal(ok, true);
+  } finally {
+    if (prev === undefined) delete process.env.AMQ_DOORBELL_BACKEND; else process.env.AMQ_DOORBELL_BACKEND = prev;
+  }
+});
+
+test("promptAgent default herdr backend is dry-run safe in tests", () => {
+  const prev = process.env.AMQ_DOORBELL_BACKEND;
+  const prevD = process.env.AMQ_DELIVERY;
+  delete process.env.AMQ_DOORBELL_BACKEND;
+  delete process.env.AMQ_DELIVERY;
+  try {
+    const ok = promptAgent("qa", "hello", true);
+    assert.equal(ok, true);
+  } finally {
+    if (prev === undefined) delete process.env.AMQ_DOORBELL_BACKEND; else process.env.AMQ_DOORBELL_BACKEND = prev;
+    if (prevD === undefined) delete process.env.AMQ_DELIVERY; else process.env.AMQ_DELIVERY = prevD;
   }
 });
