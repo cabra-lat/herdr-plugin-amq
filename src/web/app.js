@@ -2095,31 +2095,64 @@ import { createInitialState } from './state.js?v=1';
     const lines = panesStore.getState().lines || 40;
     const firstPaint = !panesGridEl.querySelector(".pane-card");
     if (firstPaint) {
-      panesGridEl.innerHTML = `<div class="kanban-empty">${escapeHtml(t("panes.loading"))}</div>`;
+      panesGridEl.innerHTML = `<div class="kanban-empty">Reading live pane tails…</div>`;
     }
     panesLoadingBar?.classList.remove('hidden');
+    panesLoadingBar?.classList.add('determinate');
+    panesLoadingBar?.style.setProperty('--progress', '5%');
     if (refreshPanesBtn) refreshPanesBtn.disabled = true;
     try {
-      const params = new URLSearchParams({ lines: String(lines) });
-      if (focus) params.set("handle", focus);
-      const panes = await getJSON(`/api/panes?${params.toString()}`);
+      const paramsBase = new URLSearchParams({ lines: String(lines) });
+      let panes = [];
+      if (focus) {
+        paramsBase.set("handle", focus);
+        panes = await getJSON(`/api/panes?${paramsBase.toString()}`);
+        panesLoadingBar?.style.setProperty('--progress', '100%');
+      } else {
+        // real progress: fetch per agent
+        const handles = (state.agents || []).map(a => a.handle).filter(Boolean);
+        const list = handles.length ? handles : (state.lastPanes || []).map(p => p.handle);
+        if (!list.length) {
+          panes = await getJSON(`/api/panes?${paramsBase.toString()}`);
+          panesLoadingBar?.style.setProperty('--progress', '100%');
+        } else {
+          let done = 0;
+          const total = list.length;
+          const results = await Promise.all(list.map(async (handle) => {
+            const p = new URLSearchParams({ lines: String(lines), handle });
+            try {
+              const r = await getJSON(`/api/panes?${p.toString()}`);
+              done++;
+              panesLoadingBar?.style.setProperty('--progress', Math.round((done/total)*100) + '%');
+              return Array.isArray(r) ? r[0] : r;
+            } catch {
+              done++;
+              panesLoadingBar?.style.setProperty('--progress', Math.round((done/total)*100) + '%');
+              return { handle, ok:false, output:'(failed to load)', at: new Date().toISOString() };
+            }
+          }));
+          panes = results.filter(Boolean);
+        }
+      }
       if (myGen !== panesFetchGen || state.currentView !== "panes") return;
       const next = Array.isArray(panes) ? panes : [];
+      state.lastPanes = next;
       panesStore.setState({ panes: next });
-      renderPaneCards();
-      if (panesUpdatedAtEl) panesUpdatedAtEl.textContent = `${t("common.updated")} ${new Date().toLocaleTimeString(state.locale)}`;
+      if (panesUpdatedAtEl) panesUpdatedAtEl.textContent = `Updated ${new Date().toLocaleTimeString()}`;
       fetchPaneReports();
+      panesPollMs = 4000;
     } catch {
       if (myGen !== panesFetchGen) return;
-      panesGridEl.innerHTML = `<div class="kanban-empty">${escapeHtml(t("panes.unavailable"))}</div>`;
+      panesPollMs = Math.min(15000, panesPollMs + 2000);
+      panesGridEl.innerHTML = `<div class="kanban-empty">Unable to read pane tails. Retrying…</div>`;
     } finally {
       panesLoadingBar?.classList.add('hidden');
+      panesLoadingBar?.classList.remove('determinate');
+      panesLoadingBar?.style.setProperty('--progress', '0%');
       if (refreshPanesBtn) refreshPanesBtn.disabled = false;
     }
   }
 
-  // Single-lane focus: sidebar click opens Panes showing only that agent,
-  // fullscreen-width, with its parsed status header.
   function openPanesFocus(handle) {
     panesStore.setState({ focus: handle || null });
     if (window.innerWidth <= 768) {

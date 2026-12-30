@@ -5343,8 +5343,11 @@ html[data-theme="dark"] .pane-chat-compose .btn-primary { background: var(--prim
 html[data-theme="dark"] .pane-chat-compose .btn-primary:hover { background: var(--primary-blue-hover, #aecbfa); }
 
 /* loading bar */
-.loading-bar { position: relative; height: 3px; width: 100%; overflow: hidden; background: transparent; border-radius: 2px; }
+.loading-bar { position: relative; height: 4px; width: 100%; overflow: hidden; background: color-mix(in srgb, var(--google-blue, #1a73e8) 15%, transparent); border-radius: 2px; }
 .loading-bar::after { content: ""; position: absolute; left: -30%; width: 30%; top: 0; bottom: 0; background: var(--google-blue, #1a73e8); animation: loading-bar-slide 1s linear infinite; border-radius: 2px; }
-.loading-bar.hidden { display: none; }
+.loading-bar.determinate::after { left: 0; width: var(--progress, 0%); animation: none; transition: width .2s ease; }
+.loading-bar.hidden { display: none !important; }
+.loading-bar-label { font-size: 11px; color: var(--text-secondary); padding: 4px 8px; }
 @keyframes loading-bar-slide { from { left: -30%; } to { left: 100%; } }
+html[data-theme="dark"] .loading-bar { background: color-mix(in srgb, var(--primary-blue, #8ab4f8) 20%, transparent); }
 html[data-theme="dark"] .loading-bar::after { background: var(--primary-blue, #8ab4f8); }
