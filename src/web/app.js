@@ -1,4 +1,4 @@
-import { renderPaneChat } from './panes.js?v=1';
+import { paneCardInnerHTML, wirePaneCard } from './panes.js?v=1';
 import { escapeHtml, formatMetricDuration } from './util.js?v=1';
 import { getJSON, postJSON } from './api.js?v=1';
 // AGmail Client Application
@@ -3142,82 +3142,10 @@ import { getJSON, postJSON } from './api.js?v=1';
   // Unified lane card: live status + assigned task + latest AMQ report +
   // live terminal tail. This is the single "what agents are doing" screen.
 
-  function paneCardInnerHTML(p) {
-    const agent = state.agents.find((a) => a.handle === p.handle);
-    const statusView = agentStatusView(agent || { handle: p.handle, status: "offline" });
-    const task = getAgentTask(p.handle);
-    const activity = agent ? agentActivityText(agent, task) : t("panes.noActivity");
-    const message = latestHangoutMessage({ handle: p.handle });
-    const messageText = message ? message.snippet || message.body || t("panes.noReport") : t("panes.noReport");
-    const chat = (p.kind === "opencode-session" && Array.isArray(p.messages))
-      ? `<div class="pane-card-output pane-chat">${renderPaneChat(p.messages)}</div>`
-      : `<pre class="pane-card-output">${p.ok ? escapeHtml(p.output || "(empty)") : escapeHtml(t("panes.unavailableCard"))}</pre>`;
-    return `
-          <div class="pane-card-header">
-            <strong class="pane-card-name">${escapeHtml(p.handle)}</strong>
-            <span class="presence-status-pill ${statusView.tone}"${statusView.stale ? ' data-stale="true"' : ""}>${statusView.label}</span>
-            <span class="pane-card-time">${escapeHtml(hangoutTimestamp(p.at))}</span>
-          </div>
-          <div class="pane-card-sub"><span class="hangout-card-label">${escapeHtml(t("panes.activity"))}</span><strong>${escapeHtml(activity)}</strong></div>
-          <div class="pane-card-sub"><span class="hangout-card-label">${escapeHtml(t("panes.task"))}</span><span>${escapeHtml(task ? task.title : t("panes.noTask"))}</span></div>
-          <div class="pane-card-sub"><span class="hangout-card-label">${escapeHtml(t("panes.latestReport"))}</span><span class="hangout-message">${escapeHtml(messageText)}</span></div>
-              ${chat}
-          ${p.kind === "opencode-session" ? `
-          <div class="pane-chat-compose">
-            <input class="pane-chat-input" data-pane-chat-input="${escapeHtml(p.handle)}" placeholder="Message ${escapeHtml(p.handle)}..." />
-            <button type="button" class="btn btn-primary" data-pane-action="chat-send" data-pane-handle="${escapeHtml(p.handle)}">Send</button>
-          </div>` : ""}
-          <div class="pane-card-actions">
-            <button type="button" class="btn btn-secondary" data-pane-action="activity" data-pane-handle="${escapeHtml(p.handle)}">${escapeHtml(t("panes.activityAction"))}</button>
-            <button type="button" class="btn btn-primary" data-pane-action="message" data-pane-handle="${escapeHtml(p.handle)}">${escapeHtml(t("panes.messageAction"))}</button>
-          </div>`;
+  function paneDeps() {
+    return { state, t, agentStatusView, getAgentTask, agentActivityText, latestHangoutMessage, hangoutTimestamp, fetchPanes, openAgentActivity, openComposeForAgent, showToast };
   }
 
-  function wirePaneCard(card) {
-    const inputs = card.querySelectorAll('[data-pane-chat-input]');
-    inputs.forEach((inp) => {
-      inp.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-          e.preventDefault();
-          const btn = card.querySelector('[data-pane-action="chat-send"]');
-          if (btn) btn.click();
-        }
-      });
-    });
-    card.querySelectorAll("[data-pane-action]").forEach((button) => {
-      button.addEventListener("click", async () => {
-        const handle = button.dataset.paneHandle;
-        if (button.dataset.paneAction === "chat-send") {
-          const input = card.querySelector('[data-pane-chat-input="' + CSS.escape(handle) + '"]');
-          const text = input ? input.value.trim() : "";
-          if (!text) return;
-          button.disabled = true;
-          const pane = (state.lastPanes || []).find(p => p.handle === handle);
-          if (pane) {
-            pane.messages = Array.isArray(pane.messages) ? pane.messages : [];
-            pane.messages.push({ type: "user", text, time: { created: Date.now() }, optimistic: true });
-            const chatEl = card.querySelector('.pane-chat');
-            if (chatEl) { chatEl.innerHTML = renderPaneChat(pane.messages); chatEl.scrollTop = chatEl.scrollHeight; }
-            if (input) { input.value = ""; input.focus(); }
-          } else if (input) { input.value = ""; }
-          try {
-            const data = await postJSON("/api/session-prompt", { handle, text });
-            if (data && data.ok) { setTimeout(() => fetchPanes(), 1200); setTimeout(() => fetchPanes(), 4000); }
-            else { showToast((data && data.error) || "Failed to send"); fetchPanes(); }
-          } catch (e) { showToast("Failed to send"); }
-          finally { button.disabled = false; }
-          return;
-        }
-        const agent = state.agents.find((item) => item.handle === handle);
-        if (!agent) return;
-        if (button.dataset.paneAction === "activity") {
-          openAgentActivity(agent.handle);
-        } else {
-          openComposeForAgent(agent);
-        }
-      });
-    });
-  }
   function renderPaneCards() {
     if (!panesGridEl) return;
     renderPanesFocusBanner();
@@ -3239,7 +3167,7 @@ import { getJSON, postJSON } from './api.js?v=1';
     const keys = list.map(p => p.handle).join('|');
     const existingKeys = [...panesGridEl.querySelectorAll('[data-pane-handle]')].map(el => el.dataset.paneHandle).join('|');
     if (keys !== existingKeys) {
-      panesGridEl.innerHTML = list.map((p) => `<article class="pane-card" data-pane-handle="${escapeHtml(p.handle)}">${paneCardInnerHTML(p)}</article>`).join("");
+      panesGridEl.innerHTML = list.map((p) => `<article class="pane-card" data-pane-handle="${escapeHtml(p.handle)}">${paneCardInnerHTML(p, paneDeps())}</article>`).join("");
       panesGridEl.querySelectorAll('.pane-card').forEach(wirePaneCard);
     } else {
       // in-place update (no full rebuild)
