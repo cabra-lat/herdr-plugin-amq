@@ -392,7 +392,7 @@ body.sidebar-collapsed .app-sidebar {
   font-size: 11px;
   font-weight: 700;
   background-color: var(--google-yellow);
-  color: #202124;
+  color: var(--text-primary, #202124);
   padding: 1px 6px;
   border-radius: 8px;
 }
@@ -1173,7 +1173,7 @@ body.sidebar-collapsed .app-sidebar {
 .detail-content {
   font-size: 14px;
   line-height: 1.6;
-  color: #202124;
+  color: var(--text-primary, #202124);
   white-space: pre-wrap;
   font-family: var(--font-sans);
   background: #fbfbfc;
@@ -1319,7 +1319,7 @@ body.sidebar-collapsed .app-sidebar {
   align-items: center;
   font-weight: 600;
   font-size: 13.5px;
-  color: #202124;
+  color: var(--text-primary, #202124);
 }
 
 .compose-header-btns button {
@@ -1739,7 +1739,7 @@ body.sidebar-collapsed .app-sidebar {
   line-height: 1.6;
   white-space: pre-wrap;
   background: var(--bg-surface, #ffffff);
-  color: #202124;
+  color: var(--text-primary, #202124);
 }
 
 .thread-card.collapsed .thread-card-body {
@@ -1828,7 +1828,7 @@ body.sidebar-collapsed .app-sidebar {
 .suggestion-token {
   font-size: 14px;
   font-weight: 500;
-  color: #202124;
+  color: var(--text-primary, #202124);
   white-space: nowrap;
 }
 
@@ -1895,7 +1895,7 @@ body.sidebar-collapsed .app-sidebar {
 .md-content {
   font-size: 14px;
   line-height: 1.65;
-  color: #202124;
+  color: var(--text-primary, #202124);
   word-break: break-word;
 }
 
@@ -1910,7 +1910,7 @@ body.sidebar-collapsed .app-sidebar {
   font-size: 16px;
   font-weight: 700;
   margin: 12px 0 6px;
-  color: #202124;
+  color: var(--text-primary, #202124);
 }
 
 .md-h3 {
@@ -2223,7 +2223,7 @@ body.sidebar-collapsed .app-sidebar {
 /* ─── Search Term Highlighting ─────────────────────────────────────────────── */
 mark.search-highlight {
   background-color: #fff0b3;
-  color: #202124;
+  color: var(--text-primary, #202124);
   padding: 0 2px;
   border-radius: 2px;
   font-weight: 600;
@@ -3015,7 +3015,7 @@ mark.search-highlight {
 }
 
 .board-filter-chip:hover {
-  background-color: #e8eaed;
+  background-color: var(--bg-hover, #e8eaed);
 }
 
 .board-filter-chip.active {
@@ -5036,14 +5036,14 @@ html[data-theme="dark"] .compose-textarea-wrap textarea,
 html[data-theme="dark"] .board-search-wrap input,
 html[data-theme="dark"] .sheet-dispatch-field select,
 html[data-theme="dark"] .sheet-dispatch-textarea {
-  background-color: #202124;
+  background-color: var(--text-primary, #202124);
   color: var(--text-main);
   border-color: var(--text-secondary, #5f6368);
 }
 
 html[data-theme="dark"] .btn-primary {
   background-color: #8ab4f8;
-  color: #202124;
+  color: var(--text-primary, #202124);
 }
 
 html[data-theme="dark"] .btn-primary:hover {
@@ -5339,5 +5339,5 @@ html[data-theme="dark"] .pane-chat {
 .pane-chat-input { flex:1; min-width:0; border:1px solid var(--chat-input-border, #dadce0); border-radius:18px; padding:8px 12px; font:inherit; font-size:13px; background:var(--chat-input-bg, #fff); color:var(--chat-input-fg, #1f1f1f); }
 .pane-chat-input:focus { outline:none; border-color:var(--chat-input-focus, #1a73e8); }
 
-html[data-theme="dark"] .pane-chat-compose .btn-primary { background: var(--primary-blue, #8ab4f8); color: #202124; border-color: var(--primary-blue, #8ab4f8); }
+html[data-theme="dark"] .pane-chat-compose .btn-primary { background: var(--primary-blue, #8ab4f8); color: var(--text-primary, #202124); border-color: var(--primary-blue, #8ab4f8); }
 html[data-theme="dark"] .pane-chat-compose .btn-primary:hover { background: var(--primary-blue-hover, #aecbfa); }
