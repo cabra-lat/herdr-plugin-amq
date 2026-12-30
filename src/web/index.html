@@ -250,7 +250,7 @@
         <div class="content-splitter" id="splitter-view" data-reading-layout="split">
           <!-- List Container -->
           <div class="mail-list-container" id="mail-list-view">
-        <div id="mail-loading-bar" class="loading-bar" aria-hidden="true"></div>
+        <div id="mail-loading-wrap"><div id="mail-loading-bar" class="loading-bar" aria-hidden="true"></div><div id="mail-loading-label" class="loading-bar-label">Loading…</div></div>
             <div class="mail-list" id="mail-list">
               <div class="loading-state" data-i18n="mail.loading">Loading transmissions from .agent-mail...</div>
             </div>
@@ -422,7 +422,7 @@
             <button class="btn btn-secondary" id="refresh-panes-btn" type="button">Refresh</button>
           </div>
         </div>
-        <div id="panes-loading-bar" class="loading-bar hidden" aria-hidden="true"></div>
+        <div id="panes-loading-wrap" class="hidden"><div id="panes-loading-bar" class="loading-bar" aria-hidden="true"></div><div id="panes-loading-label" class="loading-bar-label"></div></div>
         <div class="panes-focus-banner hidden" id="panes-focus-banner">
           <span>Focusing <strong id="panes-focus-name"></strong></span>
           <button class="btn btn-secondary" id="clear-panes-focus-btn" type="button">Show all lanes</button>

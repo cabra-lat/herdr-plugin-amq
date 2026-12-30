@@ -24,6 +24,8 @@ import { createInitialState } from './state.js?v=1';
   // DOM Elements
   const mailListEl = document.getElementById("mail-list");
   const mailLoadingBar = document.getElementById("mail-loading-bar");
+  const mailLoadingWrap = document.getElementById("mail-loading-wrap");
+  const mailLoadingLabel = document.getElementById("mail-loading-label");
   const mailListViewEl = document.getElementById("mail-list-view");
   const mailDetailViewEl = document.getElementById("mail-detail-view");
   const contentSplitterEl = document.getElementById("splitter-view");
@@ -166,6 +168,8 @@ import { createInitialState } from './state.js?v=1';
   const metricsViewSection = document.getElementById("metrics-view-section");
   const panesGridEl = document.getElementById("panes-grid");
   const panesLoadingBar = document.getElementById("panes-loading-bar");
+  const panesLoadingWrap = document.getElementById("panes-loading-wrap");
+  const panesLoadingLabel = document.getElementById("panes-loading-label");
   const panesUpdatedAtEl = document.getElementById("panes-updated-at");
   const refreshPanesBtn = document.getElementById("refresh-panes-btn");
   const panesLinesSelect = document.getElementById("panes-lines-select");
@@ -2097,9 +2101,9 @@ import { createInitialState } from './state.js?v=1';
     if (firstPaint) {
       panesGridEl.innerHTML = `<div class="kanban-empty">Reading live pane tails…</div>`;
     }
-    panesLoadingBar?.classList.remove('hidden');
+    panesLoadingWrap?.classList.remove('hidden'); panesLoadingBar?.classList.remove('hidden');
     panesLoadingBar?.classList.add('determinate');
-    panesLoadingBar?.style.setProperty('--progress', '5%');
+    panesLoadingBar?.style.setProperty('--progress', '5%'); if (panesLoadingLabel) panesLoadingLabel.textContent = 'Loading panes… 5%';
     if (refreshPanesBtn) refreshPanesBtn.disabled = true;
     try {
       const paramsBase = new URLSearchParams({ lines: String(lines) });
@@ -2107,7 +2111,7 @@ import { createInitialState } from './state.js?v=1';
       if (focus) {
         paramsBase.set("handle", focus);
         panes = await getJSON(`/api/panes?${paramsBase.toString()}`);
-        panesLoadingBar?.style.setProperty('--progress', '100%');
+        panesLoadingBar?.style.setProperty('--progress', '100%'); if (panesLoadingLabel) panesLoadingLabel.textContent = 'Loading panes… 100%';
       } else {
         // real progress: fetch per agent
         const handles = (state.agents || []).map(a => a.handle).filter(Boolean);
@@ -2123,11 +2127,11 @@ import { createInitialState } from './state.js?v=1';
             try {
               const r = await getJSON(`/api/panes?${p.toString()}`);
               done++;
-              panesLoadingBar?.style.setProperty('--progress', Math.round((done/total)*100) + '%');
+              { const pct=Math.round((done/total)*100); panesLoadingBar?.style.setProperty('--progress', pct + '%'); if (panesLoadingLabel) panesLoadingLabel.textContent = `Loading panes… ${done}/${total} (${pct}%)`; }
               return Array.isArray(r) ? r[0] : r;
             } catch {
               done++;
-              panesLoadingBar?.style.setProperty('--progress', Math.round((done/total)*100) + '%');
+              { const pct=Math.round((done/total)*100); panesLoadingBar?.style.setProperty('--progress', pct + '%'); if (panesLoadingLabel) panesLoadingLabel.textContent = `Loading panes… ${done}/${total} (${pct}%)`; }
               return { handle, ok:false, output:'(failed to load)', at: new Date().toISOString() };
             }
           }));
@@ -2146,7 +2150,7 @@ import { createInitialState } from './state.js?v=1';
       panesPollMs = Math.min(15000, panesPollMs + 2000);
       panesGridEl.innerHTML = `<div class="kanban-empty">Unable to read pane tails. Retrying…</div>`;
     } finally {
-      panesLoadingBar?.classList.add('hidden');
+      panesLoadingWrap?.classList.add('hidden'); panesLoadingBar?.classList.add('hidden');
       panesLoadingBar?.classList.remove('determinate');
       panesLoadingBar?.style.setProperty('--progress', '0%');
       if (refreshPanesBtn) refreshPanesBtn.disabled = false;
