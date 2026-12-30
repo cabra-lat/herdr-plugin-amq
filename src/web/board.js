@@ -458,13 +458,14 @@ export function openTaskSheet(taskId, deps) {
 
 
 export async function fetchBoard(deps) {
-  const { state, agentActivityDialog, renderAgentActivity, renderCoordinatorMetrics, renderPaneCards, renderBoard, renderTaskOwnerTip, boardTotalCountEl, taskModalBackdrop } = deps;
+  const { state, agentActivityDialog, renderAgentActivity, renderCoordinatorMetrics, renderPaneCards, renderBoard, renderTaskOwnerTip, boardTotalCountEl, taskModalBackdrop, boardStore } = deps;
   try {
     const limit = state.doneLimit ?? 25;
     const res = await fetch(`/api/board?doneLimit=${encodeURIComponent(limit)}`);
     const data = await res.json();
     if (data.ok) {
       state.board = data;
+      boardStore?.setState({ board: data });
       if (agentActivityDialog?.open) renderAgentActivity();
       renderCoordinatorMetrics();
       if (state.currentView === "panes") renderPaneCards();

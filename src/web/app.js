@@ -14,6 +14,8 @@ import { createInitialState } from './state.js?v=1';
   const applyTranslations = i18n?.applyTranslations || (() => {});
   const panesStore = createStore({ panes: [], focus: null, lines: 40 });
   panesStore.subscribe(() => { if (state.currentView === 'panes') renderPaneCards(); });
+  const boardStore = createStore({ board: null });
+  boardStore.subscribe(() => { if (state.currentView === 'board') renderBoard(); renderCoordinatorMetrics(); });
   const state = createInitialState();
 
   function getActiveSender(selected = "") {
@@ -1972,7 +1974,7 @@ import { createInitialState } from './state.js?v=1';
 
   // ─── Swarm Coordination Kanban Board ───────────────────────────────────────
 
-  async function fetchBoard() { return fetchBoardView({ state, agentActivityDialog, renderAgentActivity, renderCoordinatorMetrics, renderPaneCards, renderBoard, renderTaskOwnerTip, boardTotalCountEl, taskModalBackdrop }); }
+  async function fetchBoard() { return fetchBoardView({ state, agentActivityDialog, renderAgentActivity, renderCoordinatorMetrics, renderPaneCards, renderBoard, renderTaskOwnerTip, boardTotalCountEl, taskModalBackdrop, boardStore }); }
 
   let panesPollMs = 4000;
   let panesPollTimer = null;
