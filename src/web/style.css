@@ -5296,3 +5296,17 @@ html[data-theme="dark"] ::placeholder {
 .pane-chat-compose { display:flex; gap:8px; padding:8px 10px; border-top:1px solid #e0e3e7; background:#fff; }
 .pane-chat-input { flex:1; min-width:0; border:1px solid #dadce0; border-radius:18px; padding:8px 12px; font:inherit; font-size:13px; }
 .pane-chat-input:focus { outline:none; border-color:#1a73e8; }
+
+/* session chat dark mode */
+html[data-theme="dark"] .pane-chat { background:#1f1f1f; }
+html[data-theme="dark"] .pane-chat-user { background:#1e3a5f; color:#d3e3fd; }
+html[data-theme="dark"] .pane-chat-assistant { background:#2d2e30; color:#e3e3e3; border-color:#444746; }
+html[data-theme="dark"] .pane-chat-system { background:#303134; color:#c4c7c5; }
+html[data-theme="dark"] .pane-tool-call { background:#1a1a1a; border-color:#444746; }
+html[data-theme="dark"] .pane-tool-name { color:#8ab4f8; }
+html[data-theme="dark"] .pane-tool-state { color:#9aa0a6; }
+html[data-theme="dark"] .pane-tool-summary, html[data-theme="dark"] .pane-tool-out { color:#c4c7c5; }
+html[data-theme="dark"] .pane-chat-empty { color:#9aa0a6; }
+html[data-theme="dark"] .pane-chat-compose { background:#2d2e30; border-top-color:#444746; }
+html[data-theme="dark"] .pane-chat-input { background:#1f1f1f; color:#e3e3e3; border-color:#5f6368; }
+html[data-theme="dark"] .pane-chat-input:focus { border-color:#8ab4f8; }
