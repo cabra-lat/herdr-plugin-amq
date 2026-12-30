@@ -5,6 +5,7 @@ import { renderThreadList as renderThreadListView, attachStarListeners as attach
 import { escapeHtml, formatMetricDuration, renderMarkdown } from './util.js?v=1';
 import { getJSON, postJSON } from './api.js?v=1';
 import { createStore } from './store.js?v=1';
+import { createInitialState } from './state.js?v=1';
 // AGmail Client Application
 (function () {
   const i18n = window.agmailI18n;
@@ -13,39 +14,7 @@ import { createStore } from './store.js?v=1';
   const applyTranslations = i18n?.applyTranslations || (() => {});
   const panesStore = createStore({ panes: [], focus: null, lines: 40 });
   panesStore.subscribe(() => { if (state.currentView === 'panes') renderPaneCards(); });
-  const state = {
-    activeAccount: "all",
-    activePersona: "user",
-    activeFolder: "inbox",
-    activeCategory: "all",
-    viewMode: "threads", // "threads" (Conversation view) or "flat" (Individual transmissions)
-    searchQuery: "",
-    selectedThreadId: null,
-    selectedMessageId: null,
-    starredIds: new Set(JSON.parse(localStorage.getItem("agmail_starred") || "[]")),
-     items: [], // threads or messages depending on viewMode
-     hangoutThreads: [],
-     page: 1,
-    pageSize: 50,
-    total: 0,
-    totalPages: 1,
-    agents: [],
-    worktrees: [],
-    briefs: [],
-    status: {},
-    contextTarget: null,
-    currentView: "mail", // "mail" or "board"
-    readingLayout: document.documentElement.dataset.readingLayout === "full" ? "full" : "split",
-    themePreference: ["system", "light", "dark"].includes(document.documentElement.dataset.themePreference) ? document.documentElement.dataset.themePreference : "system",
-    detailOpen: false,
-    board: null,
-    boardFilterAgent: "all",
-    boardSearchQuery: "",
-    selectedTaskId: null,
-    activeAgentHandle: null,
-    mailError: null,
-    locale: i18n?.locale || "en",
-  };
+  const state = createInitialState();
 
   function getActiveSender(selected = "") {
     if (state.activeAccount === "all") return "user";
