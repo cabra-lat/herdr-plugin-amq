@@ -2376,6 +2376,160 @@ import { createInitialState } from './state.js?v=1';
 
   setupKanbanBoard({ state, navViewMail, navViewBoard, navViewPanes, openPanesFocus, switchView, refreshBoardBtn, boardAgentFilter, boardSearch, createTaskBtn, taskModalBackdrop, closeTaskModalBtn, cancelTaskBtn, taskForm, sheetDispatchBtn, getActiveSender, showToast, fetchBoard, findTaskById, renderSheetTransmissions, renderTaskOwnerTip, taskOwnerSelect, closeTaskSheet, taskSheetBackdrop, closeSheetBtn, sheetStageButtons, sheetWideBtn, taskSheetDrawer, sheetWideIcon, sheetWideText, sheetDescExpandBtn, sheetTaskDesc, sheetDescExpandIcon, sheetDescExpandText, sheetTabsBar, switchSheetTab });
 
+function setupMobileLayout() {
+    if (toggleSidebarBtn && sidebarBackdrop) {
+      const isMobile = () => window.matchMedia("(max-width: 768px)").matches;
+      toggleSidebarBtn.addEventListener("click", () => {
+        if (isMobile()) {
+          document.body.classList.toggle("sidebar-open");
+          sidebarBackdrop.classList.toggle("hidden", !document.body.classList.contains("sidebar-open"));
+        } else {
+          // Desktop uses an in-flow collapse; it must not show the mobile
+          // full-screen backdrop or dim the application.
+          document.body.classList.toggle("sidebar-collapsed");
+        }
+      });
+
+      sidebarBackdrop.addEventListener("click", () => {
+        document.body.classList.remove("sidebar-open");
+        sidebarBackdrop.classList.add("hidden");
+      });
+
+      window.addEventListener("resize", () => {
+        if (!isMobile()) {
+          document.body.classList.remove("sidebar-open");
+          sidebarBackdrop.classList.add("hidden");
+        }
+      });
+
+      // On mobile, clicking any nav folder item closes drawer
+      document.querySelectorAll(".folder-list .nav-item, .sidebar-views-nav .view-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (window.innerWidth <= 768) {
+            document.body.classList.remove("sidebar-open");
+            sidebarBackdrop.classList.add("hidden");
+          }
+        });
+      });
+    }
+  }
+
+  // ─── Pull / Scroll Down to Reload ──────────────────────────────────────────
+
+function setupPullToRefresh() {
+    const ptrEl = document.getElementById("pull-to-refresh");
+    const ptrLabel = document.getElementById("ptr-label");
+    if (!ptrEl) return;
+
+    let startY = 0;
+    let currentY = 0;
+    let isPulling = false;
+    let isRefreshing = false;
+    const threshold = 50;
+
+    function getActiveScrollableContainer() {
+      if (state.currentView === "board") {
+        return document.querySelector(".kanban-grid") || boardViewSection;
+      }
+      if (state.detailOpen && !mailDetailViewEl.classList.contains("hidden")) {
+        return mailDetailViewEl;
+      }
+      return mailListViewEl;
+    }
+
+    function isAtTop() {
+      const container = getActiveScrollableContainer();
+      if (!container) return window.scrollY <= 0;
+      return container.scrollTop <= 1 && window.scrollY <= 0;
+    }
+
+    async function triggerReload() {
+      if (isRefreshing) return;
+      isRefreshing = true;
+      ptrEl.classList.remove("pulling", "ready");
+      ptrEl.classList.add("refreshing");
+      if (ptrLabel) ptrLabel.textContent = "Atualizando dados...";
+
+      try {
+        await Promise.allSettled([
+          fetchStatus(),
+          fetchAgents(),
+          fetchBriefs(),
+          fetchWorktrees(),
+          fetchData(),
+          fetchBoard(),
+        ]);
+        if (ptrLabel) ptrLabel.textContent = "Atualizado!";
+      } catch {
+        if (ptrLabel) ptrLabel.textContent = "Erro ao atualizar";
+      } finally {
+        setTimeout(() => {
+          ptrEl.classList.remove("refreshing");
+          ptrEl.style.height = "0px";
+          ptrEl.style.maxHeight = "0px";
+          if (ptrLabel) ptrLabel.textContent = "Puxe para atualizar";
+          isRefreshing = false;
+        }, 400);
+      }
+    }
+
+    // Touch events for mobile pull-to-refresh
+    document.addEventListener("touchstart", (e) => {
+      if (isRefreshing) return;
+      if (isAtTop() && e.touches.length === 1) {
+        startY = e.touches[0].clientY;
+        currentY = startY;
+        isPulling = true;
+      }
+    }, { passive: true });
+
+    document.addEventListener("touchmove", (e) => {
+      if (!isPulling || isRefreshing) return;
+      currentY = e.touches[0].clientY;
+      const diff = currentY - startY;
+
+      if (diff > 0 && isAtTop()) {
+        const pullDist = Math.min(70, diff * 0.45);
+        ptrEl.classList.add("pulling");
+        ptrEl.style.height = `${pullDist}px`;
+        ptrEl.style.maxHeight = `${pullDist}px`;
+
+        if (pullDist >= threshold) {
+          ptrEl.classList.add("ready");
+          if (ptrLabel) ptrLabel.textContent = "Solte para atualizar";
+        } else {
+          ptrEl.classList.remove("ready");
+          if (ptrLabel) ptrLabel.textContent = "Puxe para atualizar";
+        }
+      } else {
+        ptrEl.classList.remove("pulling", "ready");
+        ptrEl.style.height = "0px";
+        ptrEl.style.maxHeight = "0px";
+      }
+    }, { passive: true });
+
+    document.addEventListener("touchend", () => {
+      if (!isPulling || isRefreshing) return;
+      isPulling = false;
+      const diff = currentY - startY;
+      const pullDist = Math.min(70, diff * 0.45);
+
+      if (pullDist >= threshold && isAtTop()) {
+        triggerReload();
+      } else {
+        ptrEl.classList.remove("pulling", "ready");
+        ptrEl.style.height = "0px";
+        ptrEl.style.maxHeight = "0px";
+      }
+    });
+
+    // Click on indicator also triggers reload
+    ptrEl.addEventListener("click", () => {
+      triggerReload();
+    });
+  }
+
+
   // Boot
   applyTranslations();
   applyThemePreference(state.themePreference, false);
