@@ -1,7 +1,7 @@
 import { paneCardInnerHTML, wirePaneCard } from './panes.js?v=1';
 import { renderBoard as renderBoardView } from './board.js?v=1';
 import { renderCoordinatorMetrics as renderCoordinatorMetricsView } from './metrics.js?v=1';
-import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView } from './mail.js?v=1';
+import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView } from './mail.js?v=1';
 import { escapeHtml, formatMetricDuration } from './util.js?v=1';
 import { getJSON, postJSON } from './api.js?v=1';
 // AGmail Client Application
@@ -1271,37 +1271,9 @@ import { getJSON, postJSON } from './api.js?v=1';
 
   function syncSelectedMailRow() { return syncSelectedMailRowView({ state, mailListEl }); }
 
-  function showMessageDetail() {
-    state.detailOpen = true;
-    contentSplitterEl.classList.add("detail-open");
-    mailDetailViewEl.classList.remove("hidden");
-    syncSelectedMailRow();
-    mailDetailViewEl.scrollTop = 0;
-    requestAnimationFrame(() => {
-      const latestMessage = threadMessagesListEl.querySelector(".thread-card.expanded") || threadMessagesListEl.lastElementChild;
-      if (latestMessage) {
-        const detailTop = mailDetailViewEl.getBoundingClientRect().top;
-        const headerHeight = mailDetailViewEl.querySelector(".detail-header")?.getBoundingClientRect().height || 0;
-        const latestTop = latestMessage.getBoundingClientRect().top - detailTop;
-        mailDetailViewEl.scrollTop = Math.max(0, latestTop - headerHeight - 12);
-        if (state.readingLayout === "full" || window.matchMedia("(max-width: 768px)").matches) {
-          latestMessage.tabIndex = -1;
-          latestMessage.focus({ preventScroll: true });
-        }
-      } else if (state.readingLayout === "full" || window.matchMedia("(max-width: 768px)").matches) {
-        mailDetailViewEl.focus({ preventScroll: true });
-      }
-    });
-  }
+  function showMessageDetail() { return showMessageDetailView({ state, contentSplitterEl, mailDetailViewEl, threadMessagesListEl, syncSelectedMailRow }); }
 
-  function hideMessageDetail(restoreFocus = false) {
-    state.detailOpen = false;
-    contentSplitterEl.classList.remove("detail-open");
-    mailDetailViewEl.classList.add("hidden");
-    if (restoreFocus) {
-      requestAnimationFrame(() => mailListEl.querySelector(".mail-row.selected")?.focus({ preventScroll: true }));
-    }
-  }
+  function hideMessageDetail(restoreFocus = false) { return hideMessageDetailView({ state, contentSplitterEl, mailDetailViewEl, mailListEl }, restoreFocus); }
 
   async function markMessageRead(message) {
     // Dashboard persona/account switching is an inspection surface, not an

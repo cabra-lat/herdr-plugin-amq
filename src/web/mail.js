@@ -89,3 +89,38 @@ export function syncSelectedMailRow(deps) {
     row.setAttribute("aria-current", selected ? "true" : "false");
   });
 }
+
+
+export function showMessageDetail(deps) {
+  const { state, contentSplitterEl, mailDetailViewEl, threadMessagesListEl, syncSelectedMailRow } = deps;
+  state.detailOpen = true;
+  contentSplitterEl.classList.add("detail-open");
+  mailDetailViewEl.classList.remove("hidden");
+  syncSelectedMailRow();
+  mailDetailViewEl.scrollTop = 0;
+  requestAnimationFrame(() => {
+    const latestMessage = threadMessagesListEl.querySelector(".thread-card.expanded") || threadMessagesListEl.lastElementChild;
+    if (latestMessage) {
+      const detailTop = mailDetailViewEl.getBoundingClientRect().top;
+      const headerHeight = mailDetailViewEl.querySelector(".detail-header")?.getBoundingClientRect().height || 0;
+      const latestTop = latestMessage.getBoundingClientRect().top - detailTop;
+      mailDetailViewEl.scrollTop = Math.max(0, latestTop - headerHeight - 12);
+      if (state.readingLayout === "full" || window.matchMedia("(max-width: 768px)").matches) {
+        latestMessage.tabIndex = -1;
+        latestMessage.focus({ preventScroll: true });
+      }
+    } else if (state.readingLayout === "full" || window.matchMedia("(max-width: 768px)").matches) {
+      mailDetailViewEl.focus({ preventScroll: true });
+    }
+  });
+}
+
+export function hideMessageDetail(deps, restoreFocus = false) {
+  const { state, contentSplitterEl, mailDetailViewEl, mailListEl } = deps;
+  state.detailOpen = false;
+  contentSplitterEl.classList.remove("detail-open");
+  mailDetailViewEl.classList.add("hidden");
+  if (restoreFocus) {
+    requestAnimationFrame(() => mailListEl.querySelector(".mail-row.selected")?.focus({ preventScroll: true }));
+  }
+}
