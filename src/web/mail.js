@@ -592,3 +592,9 @@ export function wireQuickReply(deps) {
     }
   });
 }
+
+export function openComposeForAgent(agent, deps) {
+  const { openComposeBtn, composeToEl } = deps;
+  openComposeBtn.click();
+  if (composeToEl) composeToEl.value = agent.handle;
+}
