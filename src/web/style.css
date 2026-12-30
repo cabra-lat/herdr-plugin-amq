@@ -452,7 +452,7 @@ body.sidebar-collapsed .app-sidebar {
   aspect-ratio: 1 / 1;
   border-radius: 50%;
   background: #dfe3e8;
-  color: #3c4043;
+  color: var(--text-main, #3c4043);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1596,7 +1596,7 @@ body.sidebar-collapsed .app-sidebar {
   aspect-ratio: 1 / 1;
   border-radius: 50%;
   background: #dfe3e8;
-  color: #3c4043;
+  color: var(--text-main, #3c4043);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1665,7 +1665,7 @@ body.sidebar-collapsed .app-sidebar {
 }
 
 .thread-card:hover {
-  border-color: #dadce0;
+  border-color: var(--border-color, #dadce0);
 }
 
 .thread-card:focus-visible {
@@ -1806,14 +1806,14 @@ body.sidebar-collapsed .app-sidebar {
 
 .suggestion-item:hover,
 .suggestion-item.selected {
-  background-color: #f1f3f4;
+  background-color: var(--bg-hover, #f1f3f4);
 }
 
 .suggestion-icon {
   font-size: 16px;
   width: 20px;
   text-align: center;
-  color: #5f6368;
+  color: var(--text-secondary, #5f6368);
   flex-shrink: 0;
 }
 
@@ -1869,7 +1869,7 @@ body.sidebar-collapsed .app-sidebar {
 }
 
 .md-table th {
-  background-color: #f8f9fa;
+  background-color: var(--bg-hover, #f8f9fa);
   color: var(--text-main);
   font-weight: 600;
   padding: 10px 14px;
@@ -1880,7 +1880,7 @@ body.sidebar-collapsed .app-sidebar {
 .md-table td {
   padding: 9px 14px;
   border-bottom: 1px solid #f1f3f4;
-  color: #3c4043;
+  color: var(--text-main, #3c4043);
 }
 
 .md-table tbody tr:last-child td {
@@ -1917,14 +1917,14 @@ body.sidebar-collapsed .app-sidebar {
   font-size: 14.5px;
   font-weight: 700;
   margin: 10px 0 4px;
-  color: #3c4043;
+  color: var(--text-main, #3c4043);
 }
 
 .md-quote {
   border-left: 3px solid var(--primary-blue);
   padding: 4px 12px;
   margin: 8px 0;
-  color: #5f6368;
+  color: var(--text-secondary, #5f6368);
   background: #f8fafd;
   border-radius: 0 4px 4px 0;
 }
@@ -1959,11 +1959,11 @@ body.sidebar-collapsed .app-sidebar {
 .inline-code {
   font-family: var(--font-mono);
   font-size: 12.5px;
-  background: #f1f3f4;
+  background: var(--bg-hover, #f1f3f4);
   color: #c5221f;
   padding: 2px 6px;
   border-radius: 4px;
-  border: 1px solid #e0e3e7;
+  border: 1px solid var(--border-light, #e0e3e7);
 }
 
 /* Code Blocks with Copy Button */
@@ -2151,7 +2151,7 @@ body.sidebar-collapsed .app-sidebar {
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  background: #f1f3f4;
+  background: var(--bg-hover, #f1f3f4);
   border: 1px solid var(--border-color);
   border-radius: 14px;
   font-size: 12px;
@@ -2648,12 +2648,12 @@ mark.search-highlight {
 }
 
 .brief-chip {
-  background: #f1f3f4;
-  border: 1px solid #dadce0;
+  background: var(--bg-hover, #f1f3f4);
+  border: 1px solid var(--border-color, #dadce0);
   border-radius: 12px;
   font-size: 11px;
   font-weight: 600;
-  color: #3c4043;
+  color: var(--text-main, #3c4043);
   padding: 3px 10px;
   cursor: pointer;
   transition: all 0.12s ease;
@@ -2914,7 +2914,7 @@ mark.search-highlight {
 }
 
 .board-subtitle code {
-  background: #f1f3f4;
+  background: var(--bg-hover, #f1f3f4);
   padding: 2px 5px;
   border-radius: 4px;
   font-family: var(--font-mono);
@@ -2931,7 +2931,7 @@ mark.search-highlight {
   font-size: 11.5px;
   padding: 3px 9px;
   border-radius: 12px;
-  background-color: #f1f3f4;
+  background-color: var(--bg-hover, #f1f3f4);
   color: var(--text-secondary);
 }
 
@@ -3003,7 +3003,7 @@ mark.search-highlight {
   border-radius: 16px;
   font-size: 12px;
   font-weight: 500;
-  border: 1px solid #dadce0;
+  border: 1px solid var(--border-color, #dadce0);
   background-color: var(--bg-surface, #ffffff);
   color: var(--text-secondary);
   cursor: pointer;
@@ -3035,7 +3035,7 @@ mark.search-highlight {
   padding: 16px 20px;
   overflow-x: auto;
   overflow-y: hidden;
-  background-color: #f1f3f4;
+  background-color: var(--bg-hover, #f1f3f4);
 }
 
 .kanban-column {
@@ -3084,7 +3084,7 @@ mark.search-highlight {
   padding: 2px 7px;
   border-radius: 10px;
   background-color: #dadce0;
-  color: #3c4043;
+  color: var(--text-main, #3c4043);
 }
 
 .kanban-cards-list {
@@ -3155,8 +3155,8 @@ mark.search-highlight {
   font-size: 9.5px;
   padding: 1px 5px;
   border-radius: 4px;
-  background: #f1f3f4;
-  color: #5f6368;
+  background: var(--bg-hover, #f1f3f4);
+  color: var(--text-secondary, #5f6368);
   flex-shrink: 0;
   text-transform: uppercase;
   font-weight: 600;
@@ -3229,7 +3229,7 @@ mark.search-highlight {
 }
 
 .kanban-move-btn:hover {
-  background-color: #f1f3f4;
+  background-color: var(--bg-hover, #f1f3f4);
   color: var(--text-main);
 }
 
@@ -3353,7 +3353,7 @@ mark.search-highlight {
   font-size: 12px;
   font-weight: 600;
   color: var(--text-muted);
-  background-color: #f1f3f4;
+  background-color: var(--bg-hover, #f1f3f4);
   padding: 3px 8px;
   border-radius: 6px;
 }
@@ -3380,7 +3380,7 @@ mark.search-highlight {
 }
 
 .sheet-action-btn:hover {
-  background-color: #f1f3f4;
+  background-color: var(--bg-hover, #f1f3f4);
   color: var(--text-main);
 }
 
@@ -3525,7 +3525,7 @@ mark.search-highlight {
   font-size: 12px;
   color: #1a73e8;
   background-color: var(--bg-surface, #ffffff);
-  border: 1px solid #dadce0;
+  border: 1px solid var(--border-color, #dadce0);
   border-radius: 6px;
   padding: 5px 8px;
   max-width: 100%;
@@ -3767,7 +3767,7 @@ mark.search-highlight {
 }
 
 .sheet-refresh-thread-btn:hover {
-  background: #f1f3f4;
+  background: var(--bg-hover, #f1f3f4);
   color: var(--text-main);
 }
 
@@ -3915,7 +3915,7 @@ mark.search-highlight {
   padding: 3px 8px;
   font-size: 11.5px;
   border-radius: 12px;
-  border: 1px solid #dadce0;
+  border: 1px solid var(--border-color, #dadce0);
   background: #f8fafd;
   cursor: pointer;
   transition: all 0.15s;
@@ -4226,7 +4226,7 @@ mark.search-highlight {
     height: 44px;
     padding: 0 12px;
     border-radius: 22px;
-    background-color: #f1f3f4;
+    background-color: var(--bg-hover, #f1f3f4);
     width: 100%;
   }
 
@@ -4843,7 +4843,7 @@ html[data-theme="dark"] {
   --bg-app: #202124;
   --bg-surface: #292a2d;
   --bg-hover: #303134;
-  --border-color: #3c4043;
+  --border-color: var(--text-main, #3c4043);
   --border-light: #3c4043;
   --text-main: #e8eaed;
   --text-secondary: #bdc1c6;
@@ -4975,7 +4975,7 @@ html[data-theme="dark"] .board-filter-chip.active,
 html[data-theme="dark"] .sheet-tab-btn.active,
 html[data-theme="dark"] .sheet-subtle-btn:hover,
 html[data-theme="dark"] .settings-choice:has(input:checked) {
-  background-color: #3c4043;
+  background-color: var(--text-main, #3c4043);
   color: var(--text-main);
 }
 
@@ -5021,7 +5021,7 @@ html[data-theme="dark"] .sheet-tab-count,
 html[data-theme="dark"] .brief-chip {
   background-color: #303134;
   color: var(--text-main);
-  border-color: #5f6368;
+  border-color: var(--text-secondary, #5f6368);
 }
 
 html[data-theme="dark"] .chip,
@@ -5038,7 +5038,7 @@ html[data-theme="dark"] .sheet-dispatch-field select,
 html[data-theme="dark"] .sheet-dispatch-textarea {
   background-color: #202124;
   color: var(--text-main);
-  border-color: #5f6368;
+  border-color: var(--text-secondary, #5f6368);
 }
 
 html[data-theme="dark"] .btn-primary {
@@ -5061,7 +5061,7 @@ html[data-theme="dark"] .kanban-column {
 
 html[data-theme="dark"] .kanban-col-header {
   background-color: #303134;
-  border-color: #3c4043;
+  border-color: var(--text-main, #3c4043);
 }
 
 html[data-theme="dark"] .settings-choice,
