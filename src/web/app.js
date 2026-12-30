@@ -4,12 +4,14 @@ import { renderCoordinatorMetrics as renderCoordinatorMetricsView } from './metr
 import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView } from './mail.js?v=1';
 import { escapeHtml, formatMetricDuration } from './util.js?v=1';
 import { getJSON, postJSON } from './api.js?v=1';
+import { createStore } from './store.js?v=1';
 // AGmail Client Application
 (function () {
   const i18n = window.agmailI18n;
   const t = i18n?.t || ((key) => key);
   const setLocale = i18n?.setLocale || (() => false);
   const applyTranslations = i18n?.applyTranslations || (() => {});
+  const panesStore = createStore({ panes: [], focus: null });
   const state = {
     activeAccount: "all",
     activePersona: "user",
@@ -2971,7 +2973,9 @@ import { getJSON, postJSON } from './api.js?v=1';
       if (focus) params.set("handle", focus);
       const panes = await getJSON(`/api/panes?${params.toString()}`);
       if (myGen !== panesFetchGen || state.currentView !== "panes") return;
-      state.lastPanes = Array.isArray(panes) ? panes : [];
+      const next = Array.isArray(panes) ? panes : [];
+      state.lastPanes = next;
+      panesStore.setState({ panes: next });
       renderPaneCards();
       if (panesUpdatedAtEl) panesUpdatedAtEl.textContent = `${t("common.updated")} ${new Date().toLocaleTimeString(state.locale)}`;
       fetchPaneReports();
