@@ -534,7 +534,22 @@ export function renderAttachmentsSection(attachments) {
 
 
 export function wireComposeSend(deps) {
-  const { composeFormEl, composeFromEl, composeToEl, composeSubjectEl, composeThreadEl, composeBodyEl, composeModalEl, getActiveSender, fetchData } = deps;
+  const { openComposeBtn, closeComposeBtn, composeFormEl, composeFromEl, composeToEl, composeSubjectEl, composeThreadEl, composeBodyEl, composeTemplateEl, composeModalEl, getActiveSender, fetchData, state } = deps;
+  openComposeBtn?.addEventListener("click", () => {
+    composeModalEl.classList.remove("hidden");
+    const currentPersona = getActiveSender();
+    composeFromEl.value = currentPersona;
+    composeFromEl.disabled = state.activeAccount === "all";
+    composeSubjectEl.focus();
+  });
+  composeTemplateEl?.addEventListener("change", (e) => {
+    const val = e.target.value;
+    if (val === "task") { composeSubjectEl.value = "todo: [summary]"; composeBodyEl.value = "Task request (reply needed / ack):\n\nContext:\n[Brief context]\n\nWhat needs to be done:\n- [Action item 1]\n- [Action item 2]\n"; composeToEl.value = "coordinator"; }
+    else if (val === "verify") { composeSubjectEl.value = "verify-all: PASS"; composeBodyEl.value = "Verification Report (5 parts):\n1. What was asked: \n2. What was done + files touched: \n3. Evidence (numbers, logs): `bash tools/verify-all.sh --quick`\n4. Blockers / dependencies: none\n5. Board status: updated in STATUS.md\n"; composeToEl.value = "coordinator"; }
+    else if (val === "question") { composeSubjectEl.value = "question: [topic]"; composeBodyEl.value = "Question:\n\nContext and alternatives evaluated:\n"; }
+    else if (val === "lock") { composeSubjectEl.value = "notice: godot lock coordination"; composeBodyEl.value = "Lock notice:\nLane clear. Using tools/godot-lock.sh only.\npgrep check: clean.\n"; }
+  });
+  closeComposeBtn?.addEventListener("click", () => { composeModalEl.classList.add("hidden"); });
   composeFormEl.addEventListener("submit", async (e) => {
     e.preventDefault();
     const from = getActiveSender(composeFromEl.value);
