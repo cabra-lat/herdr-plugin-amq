@@ -1,7 +1,7 @@
 import { paneCardInnerHTML, wirePaneCard, renderPaneChat } from './panes.js?v=1';
 import { renderBoard as renderBoardView, moveTaskCard as moveTaskCardView, deleteTaskCard as deleteTaskCardView } from './board.js?v=1';
 import { renderCoordinatorMetrics as renderCoordinatorMetricsView, wireMetricsHandlers } from './metrics.js?v=1';
-import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView, markMessageRead as markMessageReadView, markThreadRead as markThreadReadView, openThread as openThreadView, openSingleMessage as openSingleMessageView } from './mail.js?v=1';
+import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView, markMessageRead as markMessageReadView, markThreadRead as markThreadReadView, openThread as openThreadView, openSingleMessage as openSingleMessageView, renderFlatList as renderFlatListView } from './mail.js?v=1';
 import { escapeHtml, formatMetricDuration } from './util.js?v=1';
 import { getJSON, postJSON } from './api.js?v=1';
 import { createStore } from './store.js?v=1';
@@ -1211,63 +1211,7 @@ import { createStore } from './store.js?v=1';
   }
 
   function renderFlatList(messages) {
-    let html = "";
-    for (const m of messages) {
-      const isStarred = state.starredIds.has(m.id);
-      const isUnread = m.isNew;
-      const isSelected = state.selectedMessageId === m.id;
-      const dateStr = formatTimestamp(m.created);
-
-      let badgesHtml = "";
-      if (isUnread) badgesHtml += `<span class="tag-badge tag-new">New</span>`;
-      if (m.hasImage) badgesHtml += `<span title="Contains image artifacts">🖼️</span>`;
-      if (m.hasAttachment) badgesHtml += `<span title="Contains file attachments">📎</span>`;
-      if ((m.subject + " " + m.body).includes("PASS")) badgesHtml += `<span class="tag-badge tag-gate">Gate</span>`;
-
-      const subjectHighlighted = highlightTerms(escapeHtml(m.subject || "(no subject)"), state.searchQuery);
-      const snippetHighlighted = highlightTerms(escapeHtml(m.snippet || ""), state.searchQuery);
-      const senderHighlighted = highlightTerms(escapeHtml(m.from || "unknown"), state.searchQuery);
-
-      html += `
-        <div class="mail-row ${isUnread ? "unread" : "read"} ${isSelected ? "selected" : ""}" data-msg-id="${m.id}" role="button" tabindex="0" aria-current="${isSelected ? "true" : "false"}">
-          <div class="mail-row-actions">
-            <button class="star-btn ${isStarred ? "starred" : ""}" data-star-id="${m.id}" title="Star message">
-              ${isStarred ? "★" : "☆"}
-            </button>
-          </div>
-          <div class="mail-sender" title="${m.from || "unknown"}">
-            ${senderHighlighted}
-          </div>
-          <div class="mail-subject-wrap">
-            <span class="mail-subject">${subjectHighlighted}</span>
-            <span class="mail-snippet">: ${snippetHighlighted}</span>
-            <div class="mail-badges">${badgesHtml}</div>
-          </div>
-          <div class="mail-date">${dateStr}</div>
-        </div>
-      `;
-    }
-
-    mailListEl.innerHTML = html;
-
-    mailListEl.querySelectorAll(".mail-row").forEach((row) => {
-      const activate = () => {
-        const msgId = row.dataset.msgId;
-        const msg = state.items.find((m) => m.id === msgId);
-        if (msg) openSingleMessage(msg);
-      };
-      row.addEventListener("click", (e) => {
-        if (!e.target.closest(".star-btn")) activate();
-      });
-      row.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          activate();
-        }
-      });
-    });
-
-    attachStarListeners();
+    return renderFlatListView(messages, { state, formatTimestamp, highlightTerms, mailListEl, openSingleMessage, attachStarListeners });
   }
 
   function attachStarListeners() { return attachStarListenersView({ state, mailListEl, renderList }); }

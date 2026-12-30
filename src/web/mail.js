@@ -273,3 +273,64 @@ export function openSingleMessage(msg, deps) {
   void markMessageRead(msg);
   showMessageDetail();
 }
+
+export function renderFlatList(messages, deps) {
+  const { state, formatTimestamp, highlightTerms, mailListEl, openSingleMessage, attachStarListeners } = deps;
+  let html = "";
+  for (const msg of messages) {
+    const isStarred = state.starredIds.has(msg.id);
+    const isUnread = msg.isNew;
+    const isSelected = state.selectedMessageId === msg.id;
+    const dateStr = formatTimestamp(msg.created);
+
+    let badgesHtml = "";
+    if (isUnread) badgesHtml += `<span class="tag-badge tag-new">New</span>`;
+    if (msg.hasImage) badgesHtml += `<span title="Contains image artifacts">🖼️</span>`;
+    if (msg.hasAttachment) badgesHtml += `<span title="Contains file attachments">📎</span>`;
+    if ((msg.subject + " " + msg.body).includes("PASS")) badgesHtml += `<span class="tag-badge tag-gate">Gate</span>`;
+
+    const subjectHighlighted = highlightTerms(escapeHtml(msg.subject || "(no subject)"), state.searchQuery);
+    const snippetHighlighted = highlightTerms(escapeHtml(msg.snippet || ""), state.searchQuery);
+    const senderHighlighted = highlightTerms(escapeHtml(msg.from || "unknown"), state.searchQuery);
+
+    html += `
+        <div class="mail-row ${isUnread ? "unread" : "read"} ${isSelected ? "selected" : ""}" data-msg-id="${msg.id}" role="button" tabindex="0" aria-current="${isSelected ? "true" : "false"}">
+          <div class="mail-row-actions">
+            <button class="star-btn ${isStarred ? "starred" : ""}" data-star-id="${msg.id}" title="Star message">
+              ${isStarred ? "★" : "☆"}
+            </button>
+          </div>
+          <div class="mail-sender" title="${msg.from || "unknown"}">
+            ${senderHighlighted}
+          </div>
+          <div class="mail-subject-wrap">
+            <span class="mail-subject">${subjectHighlighted}</span>
+            <span class="mail-snippet">: ${snippetHighlighted}</span>
+            <div class="mail-badges">${badgesHtml}</div>
+          </div>
+          <div class="mail-date">${dateStr}</div>
+        </div>
+      `;
+  }
+
+  mailListEl.innerHTML = html;
+
+  mailListEl.querySelectorAll(".mail-row").forEach((row) => {
+    const activate = () => {
+      const msgId = row.dataset.msgId;
+      const msg = state.items.find((m) => m.id === msgId);
+      if (msg) openSingleMessage(msg);
+    };
+    row.addEventListener("click", (e) => {
+      if (!e.target.closest(".star-btn")) activate();
+    });
+    row.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        activate();
+      }
+    });
+  });
+
+  attachStarListeners();
+}
