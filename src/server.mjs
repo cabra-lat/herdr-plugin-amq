@@ -32,7 +32,7 @@ import {
   getAgentBrief,
   saveAgentBrief,
 } from "./briefs.mjs";
-import { getOpencodeSessionStatusMap, ensureOpencodeSessionForHandle, listOpencodeSessionMessages, formatOpencodeMessages, promptOpencodeSession } from "./opencode.mjs";
+import { getOpencodeSessionStatusMap, ensureOpencodeSessionForHandle, listOpencodeSessionMessages, formatOpencodeMessages, promptOpencodeSession, listOpencodeSessions } from "./opencode.mjs";
 import {
   isDaemonRunning,
   startDaemonBackground,
@@ -687,12 +687,19 @@ export function startWebServer({
 
       if (useOpencodeSession) {
         const directory = path.resolve(path.dirname(amqRoot));
+        // one list call for all sessions (avoid N ensure calls)
+        let byTitle = new Map();
+        try {
+          const listed = listOpencodeSessions({ directory, limit: 200 }, {});
+          const items = Array.isArray(listed?.data) ? listed.data : Array.isArray(listed) ? listed : [];
+          byTitle = new Map(items.filter(s => s && s.title).map(s => [s.title, s]));
+        } catch {}
         const panes = await Promise.all(agents.map(async (a) => {
           try {
-            const ensured = ensureOpencodeSessionForHandle(a.handle, { directory }, {});
-            const sessionId = ensured?.session?.id || null;
+            const found = byTitle.get("amq:" + a.handle);
+            const sessionId = found?.id || null;
             if (!sessionId) {
-              return { handle: a.handle, ok: false, error: "no-session", output: "(no session yet)", at: new Date().toISOString() };
+              return { handle: a.handle, ok: true, kind: "opencode-session", sessionId: null, output: "(no session yet)", messages: [], at: new Date().toISOString() };
             }
             const msgs = listOpencodeSessionMessages(sessionId, { limit: lineCount }, {});
             const output = formatOpencodeMessages(msgs, { maxChars: 6000 });

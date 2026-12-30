@@ -2956,6 +2956,13 @@
     }
   }
 
+  let panesPollTimer = null;
+  function stopPanesPoll() { if (panesPollTimer) { clearInterval(panesPollTimer); panesPollTimer = null; } }
+  function startPanesPoll() {
+    stopPanesPoll();
+    panesPollTimer = setInterval(() => { if (state.currentView === 'panes') fetchPanes(); }, 4000);
+  }
+
   function switchView(viewName) {
     state.currentView = viewName;
 
@@ -2973,7 +2980,11 @@
     } else if (viewName === "panes") {
       fetchBoard();
       fetchPanes();
-    }  }
+      startPanesPoll();
+    } else {
+      stopPanesPoll();
+    }
+  }
 
   function formatMetricDuration(ms) {
     if (ms === null || ms === undefined) return "—";
@@ -3232,11 +3243,20 @@
           const text = input ? input.value.trim() : "";
           if (!text) return;
           button.disabled = true;
+          // optimistic: show message immediately
+          const pane = (state.lastPanes || []).find(p => p.handle === handle);
+          if (pane) {
+            pane.messages = Array.isArray(pane.messages) ? pane.messages : [];
+            pane.messages.push({ type: "user", text, time: { created: Date.now() }, optimistic: true });
+            renderPaneCards();
+            const input2 = panesGridEl.querySelector('[data-pane-chat-input="' + CSS.escape(handle) + '"]');
+            if (input2) { input2.value = ""; input2.focus(); }
+          } else if (input) { input.value = ""; }
           try {
             const res = await fetch("/api/session-prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ handle, text }) });
             const data = await res.json();
-            if (data && data.ok) { if (input) input.value = ""; setTimeout(() => fetchPanes(), 800); }
-            else showToast((data && data.error) || "Failed to send");
+            if (data && data.ok) { setTimeout(() => fetchPanes(), 1200); setTimeout(() => fetchPanes(), 4000); }
+            else { showToast((data && data.error) || "Failed to send"); fetchPanes(); }
           } catch (e) { showToast("Failed to send"); }
           finally { button.disabled = false; }
           return;
