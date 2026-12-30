@@ -3143,6 +3143,42 @@
 
   // Unified lane card: live status + assigned task + latest AMQ report +
   // live terminal tail. This is the single "what agents are doing" screen.
+
+  function renderPaneChat(messages) {
+    const items = Array.isArray(messages) ? messages : [];
+    if (!items.length) return '<div class="pane-chat-empty">(no messages yet)</div>';
+    const out = [];
+    for (const msg of items) {
+      const role = (msg?.info?.role || msg?.role || "unknown");
+      const parts = Array.isArray(msg?.parts) ? msg.parts : [];
+      let text = "";
+      const tools = [];
+      for (const part of parts) {
+        const type = part?.type || "text";
+        if (type === "text") {
+          const t = String(part.text || part.content || "").trim();
+          if (t) text += (text ? "\n" : "") + t;
+        } else if (type === "tool" || type === "tool-invocation" || type === "tool_call") {
+          const name = part.tool || part.name || part.toolName || "tool";
+          const state = part.state?.status || part.status || "";
+          const input = part.state?.input ?? part.input ?? part.args;
+          let summary = "";
+          if (input && typeof input === "object") {
+            summary = Object.entries(input).slice(0, 2).map(([k,v]) => k + "=" + String(typeof v === "string" ? v : JSON.stringify(v)).slice(0, 60)).join(" ");
+          }
+          tools.push({ name, state, summary, output: part.state?.output ?? part.output ?? part.result });
+        } else if (type === "reasoning") {
+          const t = String(part.text || "").trim();
+          if (t) text += (text ? "\n" : "") + "💭 " + t.slice(0, 300);
+        }
+      }
+      if (!text && tools.length === 0) continue;
+      const side = role === "user" ? "user" : (role === "assistant" ? "assistant" : "system");
+      const toolHtml = tools.map(t => `<div class="pane-tool-call"><span class="pane-tool-name">🔧 ${escapeHtml(t.name)}</span>${t.state ? ` <span class="pane-tool-state">${escapeHtml(t.state)}</span>` : ""}${t.summary ? `<div class="pane-tool-summary">${escapeHtml(t.summary)}</div>` : ""}${t.output ? `<div class="pane-tool-out">${escapeHtml(String(t.output).replace(/\s+/g," ").slice(0,220))}</div>` : ""}</div>`).join("");
+      out.push(`<div class="pane-chat-msg pane-chat-${side}"><div class="pane-chat-role">${escapeHtml(role)}</div>${text ? `<div class="pane-chat-text">${escapeHtml(text).slice(0,4000)}</div>` : ""}${toolHtml}</div>`);
+    }
+    return out.length ? out.join("") : '<div class="pane-chat-empty">(no visible messages)</div>';
+  }
   function renderPaneCards() {
     if (!panesGridEl) return;
     renderPanesFocusBanner();
@@ -3168,7 +3204,9 @@
           <div class="pane-card-sub"><span class="hangout-card-label">${escapeHtml(t("panes.activity"))}</span><strong>${escapeHtml(activity)}</strong></div>
           <div class="pane-card-sub"><span class="hangout-card-label">${escapeHtml(t("panes.task"))}</span><span>${escapeHtml(task ? task.title : t("panes.noTask"))}</span></div>
           <div class="pane-card-sub"><span class="hangout-card-label">${escapeHtml(t("panes.latestReport"))}</span><span class="hangout-message">${escapeHtml(messageText)}</span></div>
-              <pre class="pane-card-output">${p.ok ? escapeHtml(p.output || "(empty)") : escapeHtml(t("panes.unavailableCard"))}</pre>
+              ${(p.kind === "opencode-session" && Array.isArray(p.messages))
+                ? `<div class="pane-card-output pane-chat">${renderPaneChat(p.messages)}</div>`
+                : `<pre class="pane-card-output">${p.ok ? escapeHtml(p.output || "(empty)") : escapeHtml(t("panes.unavailableCard"))}</pre>`}
           <div class="pane-card-actions">
             <button type="button" class="btn btn-secondary" data-pane-action="activity" data-pane-handle="${escapeHtml(p.handle)}">${escapeHtml(t("panes.activityAction"))}</button>
             <button type="button" class="btn btn-primary" data-pane-action="message" data-pane-handle="${escapeHtml(p.handle)}">${escapeHtml(t("panes.messageAction"))}</button>

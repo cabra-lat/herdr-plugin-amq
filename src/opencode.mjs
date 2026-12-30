@@ -188,3 +188,67 @@ export function getOpencodeSessionStatusMap({ handles = [], directory, titlePref
   }
   return map;
 }
+
+
+export function listOpencodeSessionMessages(sessionID, { limit } = {}, options = {}) {
+  const args = ["get", `/api/session/${encodeURIComponent(sessionID)}/message`];
+  if (limit != null) args.push("--param", `limit=${String(limit)}`);
+  return runOpencodeApi(args, options);
+}
+
+function asText(v) {
+  if (typeof v === "string") return v;
+  if (v == null) return "";
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  try { return JSON.stringify(v); } catch { return String(v); }
+}
+
+/**
+ * Format session messages into a readable terminal-like transcript.
+ * Defensive: handles unknown shapes.
+ */
+export function formatOpencodeMessages(messages, { maxChars = 6000 } = {}) {
+  const items = Array.isArray(messages?.data) ? messages.data : Array.isArray(messages) ? messages : [];
+  const lines = [];
+  for (const msg of items) {
+    const role = msg?.info?.role || msg?.role || "unknown";
+    const parts = Array.isArray(msg?.parts) ? msg.parts : Array.isArray(msg?.content) ? msg.content : [];
+    if (parts.length === 0 && (msg?.text || msg?.info?.text)) {
+      lines.push(`[${role}] ${asText(msg.text || msg.info?.text)}`);
+      continue;
+    }
+    for (const part of parts) {
+      const type = part?.type || "text";
+      if (type === "text") {
+        const text = asText(part.text || part.content || "").trim();
+        if (text) lines.push(`[${role}] ${text}`);
+      } else if (type === "tool" || type === "tool-invocation" || type === "tool_call") {
+        const name = part.tool || part.name || part.toolName || "tool";
+        const state = part.state?.status || part.status || "";
+        const input = part.state?.input ?? part.input ?? part.args;
+        let line = `[tool] ${name}${state ? " ("+state+")" : ""}`;
+        if (input && typeof input === "object") {
+          const summary = Object.entries(input).slice(0, 3).map(([k,v]) => `${k}=${asText(v).slice(0, 80)}`).join(" ");
+          if (summary) line += " " + summary;
+        }
+        lines.push(line);
+        const out = part.state?.output ?? part.output ?? part.result;
+        if (out) {
+          const t = asText(out).replace(/\s+/g, " ").trim().slice(0, 240);
+          if (t) lines.push(`  -> ${t}`);
+        }
+      } else if (type === "reasoning") {
+        const t = asText(part.text || "").trim().slice(0, 200);
+        if (t) lines.push(`[thinking] ${t}`);
+      } else if (type === "step-start" || type === "step-finish") {
+        // skip noise
+      } else {
+        const t = asText(part.text || part.content || "").trim().slice(0, 200);
+        if (t) lines.push(`[${role}/${type}] ${t}`);
+      }
+    }
+  }
+  let out = lines.join("\n");
+  if (out.length > maxChars) out = out.slice(out.length - maxChars);
+  return out || "(no messages yet)";
+}

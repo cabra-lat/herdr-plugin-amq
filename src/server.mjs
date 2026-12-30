@@ -651,12 +651,38 @@ export function startWebServer({
     }
 
     if (pathname === "/api/panes" && req.method === "GET") {
-      // Live terminal tails per registered lane via `herdr agent read`.
-      // Bounded: clamped line count, per-pane timeout, truncated output.
+      // Live view per lane. OpenCode-session mode: real session messages/tool calls
+      // (one shared service, many sessions). Default: herdr terminal tails.
       const rawLines = parseInt(url.searchParams.get("lines") || "40", 10);
       const lineCount = Number.isFinite(rawLines) ? Math.min(200, Math.max(5, rawLines)) : 40;
       const only = (url.searchParams.get("handle") || "").trim();
       const agents = loadAgentDirectory(amqRoot).filter((a) => !only || a.handle === only);
+      const deliveryMode = process.env.AMQ_DOORBELL_BACKEND || process.env.AMQ_DELIVERY || "herdr";
+      const useOpencodeSession = deliveryMode === "opencode-session" || deliveryMode === "opencode-v2";
+
+      if (useOpencodeSession) {
+        const directory = path.resolve(path.dirname(amqRoot));
+        const panes = await Promise.all(agents.map(async (a) => {
+          try {
+            const ensured = ensureOpencodeSessionForHandle(a.handle, { directory }, {});
+            const sessionId = ensured?.session?.id || null;
+            if (!sessionId) {
+              return { handle: a.handle, ok: false, error: "no-session", output: "(no session yet)", at: new Date().toISOString() };
+            }
+            const msgs = listOpencodeSessionMessages(sessionId, { limit: lineCount }, {});
+            const output = formatOpencodeMessages(msgs, { maxChars: 6000 });
+            const raw = Array.isArray(msgs?.data) ? msgs.data : Array.isArray(msgs) ? msgs : [];
+            return { handle: a.handle, ok: true, kind: "opencode-session", sessionId, output, messages: raw.slice(-40), at: new Date().toISOString() };
+          } catch (err) {
+            return { handle: a.handle, ok: false, kind: "opencode-session", error: "opencode-unavailable", output: "OpenCode session unavailable.", at: new Date().toISOString() };
+          }
+        }));
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify(panes));
+        return;
+      }
+
+      // Bounded: clamped line count, per-pane timeout, truncated output.
       const panes = await Promise.all(
         agents.map(
           (a) =>
