@@ -19,7 +19,7 @@
 - [ ] A6. E2E: send message -> optimistic bubble -> refresh keeps focus -> new reply appears.
 
 ## Batch B — complete module split (step 1)
-- [~] B1. Extract remaining mail functions to `mail.js` (list/detail/actions/render). (thread list/open/read/detail helpers done; compose/actions remain)
+- [~] B1. Extract remaining mail functions to `mail.js` (list/detail/actions/render). (thread/flat/attachments/source/replies done; compose/send/actions remain)
 - [x] B2. Extract metrics/settings handlers to `metrics.js`.
 - [x] B3. Extract board actions/move/delete to `board.js`.
 - [x] B4. Create `dom.js` (selectors) and `state.js` (initial state factory).
@@ -28,7 +28,7 @@
 ## Batch C — store-driven UI (steps 2-4)
 - [ ] C1. `createStore` + selectors + subscribe(render) used by panes/mail/board/metrics.
 - [x] C2. Generic keyed list patch helper (`patchList(container, items, key, renderItem, updateItem)`).
-- [ ] C3. Mail: preserve selection/scroll; no full list rebuild on poll.
+- [~] C3. Mail: preserve selection/scroll; no full list rebuild on poll. (thread list keyed)
 - [ ] C4. Board: preserve drag/scroll; patch cards.
 - [ ] C5. Metrics: render from store snapshots.
 
