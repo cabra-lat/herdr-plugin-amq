@@ -2962,8 +2962,8 @@ import { createStore } from './store.js?v=1';
   async function fetchPanes() {
     if (!panesGridEl) return;
     const myGen = ++panesFetchGen;
-    const focus = state.panesFocus || "";
-    const lines = state.panesLines || 40;
+    const focus = panesStore.getState().focus || state.panesFocus || "";
+    const lines = panesStore.getState().lines || state.panesLines || 40;
     const firstPaint = !panesGridEl.querySelector(".pane-card");
     if (firstPaint) {
       panesGridEl.innerHTML = `<div class="kanban-empty">${escapeHtml(t("panes.loading"))}</div>`;
@@ -3016,7 +3016,7 @@ import { createStore } from './store.js?v=1';
   function renderPaneCards() {
     if (!panesGridEl) return;
     renderPanesFocusBanner();
-    const list = Array.isArray(state.lastPanes) ? state.lastPanes : [];
+    const list = Array.isArray(panesStore.getState().panes) ? panesStore.getState().panes : [];
     const active = document.activeElement;
     const activeInputHandle = active?.dataset?.paneChatInput || null;
     const activeInputValue = activeInputHandle ? active.value : null;
