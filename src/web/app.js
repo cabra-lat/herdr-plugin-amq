@@ -1427,13 +1427,7 @@ import { createInitialState } from './state.js?v=1';
     } catch {}
   });
 
-  // Smart Replies
-  smartRepliesChipsEl.addEventListener("click", (e) => {
-    const chip = e.target.closest(".chip");
-    if (!chip) return;
-    quickReplyTextEl.value = chip.dataset.text;
-    quickReplyTextEl.focus();
-  });
+  wireQuickReply({ state, quickReplyTextEl, smartRepliesChipsEl, sendQuickReplyBtn, getActiveSender, fetchData });
 
   // Send Quick Reply
   sendQuickReplyBtn.addEventListener("click", async () => {

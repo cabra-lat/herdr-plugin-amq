@@ -565,3 +565,30 @@ export function wireComposeSend(deps) {
     }
   });
 }
+
+export function wireQuickReply(deps) {
+  const { state, quickReplyTextEl, smartRepliesChipsEl, sendQuickReplyBtn, getActiveSender, fetchData } = deps;
+  smartRepliesChipsEl.addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    quickReplyTextEl.value = chip.dataset.text;
+    quickReplyTextEl.focus();
+  });
+  sendQuickReplyBtn.addEventListener("click", async () => {
+    const text = quickReplyTextEl.value.trim();
+    if (!text || !state.selectedMessageId) return;
+    sendQuickReplyBtn.disabled = true;
+    sendQuickReplyBtn.textContent = "Sending...";
+    try {
+      const currentPersona = getActiveSender();
+      const res = await fetch("/api/reply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from: currentPersona, replyToId: state.selectedMessageId, body: text }) });
+      const data = await res.json();
+      if (data.ok) { quickReplyTextEl.value = ""; fetchData(); }
+      else { alert("Error sending reply: " + (data.error || "unknown")); }
+    } catch (e) { alert("Error: " + e.message); }
+    finally {
+      sendQuickReplyBtn.disabled = false;
+      sendQuickReplyBtn.innerHTML = `<svg viewBox="0 0 24 24"><path fill="currentColor" d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg><span>Send Reply (amq)</span>`;
+    }
+  });
+}
