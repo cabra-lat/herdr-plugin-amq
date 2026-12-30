@@ -25,6 +25,21 @@
   <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
+  <div id="agmail-crash" style="display:none;position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.75);padding:16px;overflow:auto">
+    <div style="max-width:900px;margin:24px auto;background:#1f1f1f;color:#f28b82;border:1px solid #f28b82;border-radius:8px;padding:16px;font:12px/1.4 ui-monospace,monospace">
+      <div style="font-weight:700;margin-bottom:8px">AGmail UI error</div>
+      <pre id="agmail-crash-text" style="white-space:pre-wrap;margin:0;color:#e8eaed"></pre>
+      <button onclick="this.closest('#agmail-crash').style.display='none'" style="margin-top:12px">Dismiss</button>
+    </div>
+  </div>
+  <script>
+    (function(){
+      function show(msg){ var el=document.getElementById('agmail-crash'); var t=document.getElementById('agmail-crash-text'); if(!el||!t) return; t.textContent=String(msg||'Unknown error'); el.style.display='block'; }
+      window.addEventListener('error', function(e){ show((e.message||e.error||'Error') + '\n' + (e.filename||'') + ':' + (e.lineno||'') + ':' + (e.colno||'') + '\n' + ((e.error&&e.error.stack)||'')); });
+      window.addEventListener('unhandledrejection', function(e){ var r=e.reason; show('Unhandled rejection\n' + (r && r.stack ? r.stack : String(r))); });
+    })();
+  </script>
+
   <!-- Top Navigation Header -->
   <header class="app-header">
     <div class="header-left">
