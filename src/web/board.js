@@ -1,3 +1,5 @@
+import { patchList } from './patch.js?v=1';
+
 export function renderBoard(deps) {
     const { state, t, escapeHtml, statTotalEl, statProgressEl, statBlockedEl, statDoneEl, colCountBacklog, colCountInProgress, colCountBlocked, colCountDone, boardAgentFilterBar, cardsBacklogEl, cardsInProgressEl, cardsBlockedEl, cardsDoneEl, fetchBoard, moveTaskCard, deleteTaskCard, openTaskSheet } = deps;
     if (!state.board || !state.board.columns) return;
@@ -82,48 +84,35 @@ export function renderBoard(deps) {
         filtered.sort((a, b) => (b.updated || b.created || "").localeCompare(a.updated || a.created || ""));
       }
 
+      const empty = containerEl.querySelector('.kanban-empty');
       if (!filtered.length) {
         containerEl.innerHTML = `<div class="kanban-empty">${emptyMessages[colName]}</div>`;
         continue;
       }
-      let cardsHtml = "";
-      for (const card of filtered) {
-        const agentObj = state.agents.find((a) => a.handle === card.owner);
-        const prof = agentObj?.profile || {
-          name: card.owner,
-          emoji: (card.owner || "?").slice(0, 1).toUpperCase(),
-          color: "#1a73e8",
-        };
-
-        const isEmVoo = card.source === "status_em_voo";
-        const isCustom = card.source === "custom";
-        const sourceBadge = isEmVoo
-          ? `<span class="kanban-source-badge badge-em-voo">Em Voo</span>`
-          : isCustom
-          ? `<span class="kanban-source-badge">Custom</span>`
-          : "";
-
-        // Navigation move buttons
-        let actionsHtml = "";
-        if (colName === "backlog") {
-          actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="in_progress" title="Move to Em Voo">Start ➡️</button>`;
-        } else if (colName === "in_progress") {
-          actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="backlog" title="Back to backlog">⬅️</button>`;
-          actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="blocked" title="Mark Blocked">🛑</button>`;
-          actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="done" title="Mark Done">✅</button>`;
-        } else if (colName === "blocked") {
-          actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="in_progress" title="Unblock: resume work in Em Voo">🚀 Resume</button>`;
-          actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="done" title="Mark Done: close with proof">✅ Done</button>`;
-        } else if (colName === "done") {
-          actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="in_progress" title="Reopen to Em Voo">↩️</button>`;
-        }
-
-        if (isCustom) {
-          actionsHtml += `<button class="kanban-move-btn" data-delete-id="${card.id}" title="Delete custom task">🗑️</button>`;
-        }
-
-        cardsHtml += `
-          <div class="kanban-card" id="kcard-${escapeHtml(card.id)}" data-task-id="${escapeHtml(card.id)}" data-col="${colName}" draggable="true">
+      if (empty) empty.remove();
+      const existingLoadMore = containerEl.querySelector('[data-load-more-done]');
+      if (existingLoadMore) existingLoadMore.remove();
+      patchList(containerEl, filtered, {
+        key: (card) => card.id,
+        create: () => { const el = document.createElement('div'); el.className='kanban-card'; el.draggable=true; el._bound=false; return el; },
+        update: (el, card) => {
+          const agentObj = state.agents.find((a) => a.handle === card.owner);
+          const prof = agentObj?.profile || { name: card.owner, emoji: (card.owner || "?").slice(0, 1).toUpperCase(), color: "#1a73e8" };
+          const isEmVoo = card.source === "status_em_voo";
+          const isCustom = card.source === "custom";
+          const sourceBadge = isEmVoo ? `<span class="kanban-source-badge badge-em-voo">Em Voo</span>` : isCustom ? `<span class="kanban-source-badge">Custom</span>` : "";
+          let actionsHtml = "";
+          if (colName === "backlog") actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="in_progress" title="Move to Em Voo">Start ➡️</button>`;
+          else if (colName === "in_progress") { actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="backlog" title="Back to backlog">⬅️</button>`; actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="blocked" title="Mark Blocked">🛑</button>`; actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="done" title="Mark Done">✅</button>`; }
+          else if (colName === "blocked") { actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="in_progress" title="Unblock: resume work in Em Voo">🚀 Resume</button>`; actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="done" title="Mark Done: close with proof">✅ Done</button>`; }
+          else if (colName === "done") actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="in_progress" title="Reopen to Em Voo">↩️</button>`;
+          if (isCustom) actionsHtml += `<button class="kanban-move-btn" data-delete-id="${card.id}" title="Delete custom task">🗑️</button>`;
+          const sig = [card.id, card.owner, card.title, card.description||'', card.source||'', colName, prof.emoji, prof.color, prof.name, actionsHtml].join('|');
+          el.id = `kcard-${card.id}`;
+          el.dataset.taskId = card.id;
+          el.dataset.col = colName;
+          if (el.dataset.sig !== sig) {
+            el.innerHTML = `
             <div class="kanban-card-header">
               <div class="kanban-card-title">${escapeHtml(card.title)}</div>
               ${sourceBadge}
@@ -134,35 +123,33 @@ export function renderBoard(deps) {
                 <div class="kanban-owner-avatar" style="background:${prof.color};">${prof.emoji}</div>
                 <span>${escapeHtml(prof.name)}</span>
               </div>
-              <div class="kanban-card-actions">
-                ${actionsHtml}
-              </div>
-            </div>
-          </div>
-        `;
-      }
-
-      // The archive is bounded; without this the older completed cards are simply
-      // unreachable, and a lazy load that hides data behind no affordance is a bug
-      // wearing a performance costume.
+              <div class="kanban-card-actions">${actionsHtml}</div>
+            </div>`;
+            el.dataset.sig = sig;
+          }
+          if (!el._bound) {
+            let isDragging = false;
+            el.addEventListener('dragstart', (e) => { isDragging = true; e.dataTransfer.setData('text/plain', card.id); e.dataTransfer.effectAllowed='move'; el.classList.add('is-dragging'); });
+            el.addEventListener('dragend', () => { el.classList.remove('is-dragging'); setTimeout(()=>{ isDragging=false; },80); });
+            el.addEventListener('click', (e) => { if (isDragging) return; if (e.target.closest('.kanban-move-btn')) return; openTaskSheet(card.id); });
+            el._bound = true;
+          }
+        }
+      });
       const doneMeta = state.board?.columnsMeta?.done;
       if (colName === "done" && doneMeta?.truncated) {
         const hidden = doneMeta.total - doneMeta.returned;
-        cardsHtml += `<button type="button" class="kanban-load-more" data-load-more-done>
-          ${t("board.loadMoreDone").replace("{n}", String(hidden))}
-        </button>`;
-      }
-
-      const sig = JSON.stringify(filtered.map(c => [c.id,c.status,c.owner,c.title,c.updated,c.description,c.source]));
-      if (containerEl.dataset.sig !== sig) {
-        containerEl.innerHTML = cardsHtml;
-        containerEl.dataset.sig = sig;
+        const btn = document.createElement('button');
+        btn.type='button'; btn.className='kanban-load-more'; btn.dataset.loadMoreDone='1';
+        btn.textContent = t("board.loadMoreDone").replace("{n}", String(hidden));
+        containerEl.appendChild(btn);
       }
     }
 
     attachKanbanListeners();
     const loadMoreBtn = document.querySelector("[data-load-more-done]");
-    if (loadMoreBtn) {
+    if (loadMoreBtn && !loadMoreBtn._bound) {
+      loadMoreBtn._bound = true;
       loadMoreBtn.addEventListener("click", async () => {
         loadMoreBtn.disabled = true;
         state.doneLimit = (state.doneLimit ?? 25) + 100;
@@ -171,76 +158,28 @@ export function renderBoard(deps) {
     }
   }
 
+  let _kanbanBound = false;
   function attachKanbanListeners() {
-    // 1. Action move buttons
-    document.querySelectorAll(".kanban-move-btn").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const deleteId = btn.dataset.deleteId;
-        if (deleteId) {
-          if (confirm("Delete this custom task?")) {
-            deleteTaskCard(deleteId);
-          }
-          return;
-        }
-
-        const taskId = btn.dataset.moveId;
-        const targetCol = btn.dataset.targetCol;
-        if (taskId && targetCol) {
-          moveTaskCard(taskId, targetCol);
-        }
-      });
+    if (_kanbanBound) return;
+    _kanbanBound = true;
+    document.addEventListener("click", (e) => {
+      const btn = e.target.closest(".kanban-move-btn");
+      if (!btn) return;
+      e.stopPropagation();
+      const deleteId = btn.dataset.deleteId;
+      if (deleteId) { if (confirm("Delete this custom task?")) deleteTaskCard(deleteId); return; }
+      const taskId = btn.dataset.moveId;
+      const targetCol = btn.dataset.targetCol;
+      if (taskId && targetCol) moveTaskCard(taskId, targetCol);
     });
-
-    // 2. Drag and drop + card click opening for Task Sheet
-    let isDragging = false;
-    document.querySelectorAll(".kanban-card").forEach((card) => {
-      card.addEventListener("dragstart", (e) => {
-        isDragging = true;
-        const taskId = card.dataset.taskId;
-        e.dataTransfer.setData("text/plain", taskId);
-        e.dataTransfer.effectAllowed = "move";
-        card.classList.add("is-dragging");
-      });
-
-      card.addEventListener("dragend", () => {
-        card.classList.remove("is-dragging");
-        setTimeout(() => {
-          isDragging = false;
-        }, 80);
-      });
-
-      // Click card to open Ficha (Task Sheet)
-      card.addEventListener("click", (e) => {
-        if (isDragging) return;
-        if (e.target.closest(".kanban-move-btn")) return;
-        const taskId = card.dataset.taskId;
-        if (taskId) {
-          openTaskSheet(taskId);
-        }
-      });
-    });
-
-    // 3. Drop zones on each column list
     document.querySelectorAll(".kanban-cards-list").forEach((list) => {
-      list.addEventListener("dragover", (e) => {
-        e.preventDefault();
-        e.dataTransfer.dropEffect = "move";
-        list.classList.add("drag-over");
-      });
-
-      list.addEventListener("dragleave", () => {
-        list.classList.remove("drag-over");
-      });
-
+      list.addEventListener("dragover", (e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; list.classList.add("drag-over"); });
+      list.addEventListener("dragleave", () => { list.classList.remove("drag-over"); });
       list.addEventListener("drop", (e) => {
-        e.preventDefault();
-        list.classList.remove("drag-over");
+        e.preventDefault(); list.classList.remove("drag-over");
         const taskId = e.dataTransfer.getData("text/plain");
         const targetCol = list.dataset.col;
-        if (taskId && targetCol) {
-          moveTaskCard(taskId, targetCol);
-        }
+        if (taskId && targetCol) moveTaskCard(taskId, targetCol);
       });
     });
   }
