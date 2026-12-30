@@ -28,6 +28,19 @@ import { createInitialState } from './state.js?v=1';
   const mailLoadingBar = document.getElementById("mail-loading-bar");
   const mailLoadingWrap = document.getElementById("mail-loading-wrap");
   const mailLoadingLabel = document.getElementById("mail-loading-label");
+  let mailLoadingTimer = null;
+  function showMailLoading() {
+    mailLoadingWrap?.classList.remove('hidden');
+    const started = Date.now();
+    const tick = () => { if (mailLoadingLabel) mailLoadingLabel.textContent = `Loading… ${Math.floor((Date.now()-started)/1000)}s`; };
+    tick();
+    clearInterval(mailLoadingTimer);
+    mailLoadingTimer = setInterval(tick, 1000);
+  }
+  function hideMailLoading() {
+    clearInterval(mailLoadingTimer); mailLoadingTimer = null;
+    mailLoadingWrap?.classList.add('hidden');
+  }
   const mailListViewEl = document.getElementById("mail-list-view");
   const mailDetailViewEl = document.getElementById("mail-detail-view");
   const contentSplitterEl = document.getElementById("splitter-view");
@@ -1915,7 +1928,7 @@ import { createInitialState } from './state.js?v=1';
             alert(`Failed to save agent: ${data.error || "Unknown error"}`);
           }
         } catch (err) {
-        mailLoadingBar?.classList.add('hidden');
+        hideMailLoading();
           alert(`Error: ${err.message}`);
         }
       });
