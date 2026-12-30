@@ -27,7 +27,7 @@
 
 ## Batch C — store-driven UI (steps 2-4)
 - [ ] C1. `createStore` + selectors + subscribe(render) used by panes/mail/board/metrics.
-- [ ] C2. Generic keyed list patch helper (`patchList(container, items, key, renderItem, updateItem)`).
+- [x] C2. Generic keyed list patch helper (`patchList(container, items, key, renderItem, updateItem)`).
 - [ ] C3. Mail: preserve selection/scroll; no full list rebuild on poll.
 - [ ] C4. Board: preserve drag/scroll; patch cards.
 - [ ] C5. Metrics: render from store snapshots.
@@ -41,7 +41,7 @@
 ## Batch E — hardening
 - [ ] E1. Tests for panes store/controller and message-shape rendering.
 - [ ] E2. E2E: panes chat dark mode + no-focus-loss + session prompt.
-- [ ] E3. Bridge/session mode docs in README (opencode-session quickstart).
+- [x] E3. Bridge/session mode docs in README (opencode-session quickstart).
 - [ ] E4. Release after green checks.
 
 ## Working rules
