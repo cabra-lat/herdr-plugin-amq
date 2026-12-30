@@ -32,7 +32,7 @@ import {
   getAgentBrief,
   saveAgentBrief,
 } from "./briefs.mjs";
-import { getOpencodeSessionStatusMap, ensureOpencodeSessionForHandle, listOpencodeSessionMessages, formatOpencodeMessages } from "./opencode.mjs";
+import { getOpencodeSessionStatusMap, ensureOpencodeSessionForHandle, listOpencodeSessionMessages, formatOpencodeMessages, promptOpencodeSession } from "./opencode.mjs";
 import {
   isDaemonRunning,
   startDaemonBackground,
@@ -640,6 +640,30 @@ export function startWebServer({
       // able to say what it is leaves the reader guessing.
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(loadTransportIdentities(amqRoot)));
+      return;
+    }
+
+    if (pathname === "/api/session-prompt" && req.method === "POST") {
+      const body = await parseJsonBody(req);
+      const handle = String(body?.handle || "").trim();
+      const text = String(body?.text || "").trim();
+      if (!handle || !text) {
+        res.writeHead(400, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: false, error: "handle and text required" }));
+        return;
+      }
+      try {
+        const directory = path.resolve(path.dirname(amqRoot));
+        const ensured = ensureOpencodeSessionForHandle(handle, { directory, agent: handle });
+        const sessionId = ensured?.session?.id;
+        if (!sessionId) throw new Error("no session");
+        promptOpencodeSession(sessionId, text, {}, {});
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: true, sessionId, handle }));
+      } catch (err) {
+        res.writeHead(500, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: false, error: err.message || String(err) }));
+      }
       return;
     }
 

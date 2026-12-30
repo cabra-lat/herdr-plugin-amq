@@ -3207,6 +3207,11 @@
               ${(p.kind === "opencode-session" && Array.isArray(p.messages))
                 ? `<div class="pane-card-output pane-chat">${renderPaneChat(p.messages)}</div>`
                 : `<pre class="pane-card-output">${p.ok ? escapeHtml(p.output || "(empty)") : escapeHtml(t("panes.unavailableCard"))}</pre>`}
+          ${p.kind === "opencode-session" ? `
+          <div class="pane-chat-compose">
+            <input class="pane-chat-input" data-pane-chat-input="${escapeHtml(p.handle)}" placeholder="Message ${escapeHtml(p.handle)}..." />
+            <button type="button" class="btn btn-primary" data-pane-action="chat-send" data-pane-handle="${escapeHtml(p.handle)}">Send</button>
+          </div>` : ""}
           <div class="pane-card-actions">
             <button type="button" class="btn btn-secondary" data-pane-action="activity" data-pane-handle="${escapeHtml(p.handle)}">${escapeHtml(t("panes.activityAction"))}</button>
             <button type="button" class="btn btn-primary" data-pane-action="message" data-pane-handle="${escapeHtml(p.handle)}">${escapeHtml(t("panes.messageAction"))}</button>
@@ -3215,8 +3220,23 @@
       })
       .join("");
     panesGridEl.querySelectorAll("[data-pane-action]").forEach((button) => {
-      button.addEventListener("click", () => {
-        const agent = state.agents.find((item) => item.handle === button.dataset.paneHandle);
+      button.addEventListener("click", async () => {
+        const handle = button.dataset.paneHandle;
+        if (button.dataset.paneAction === "chat-send") {
+          const input = panesGridEl.querySelector('[data-pane-chat-input="' + CSS.escape(handle) + '"]');
+          const text = input ? input.value.trim() : "";
+          if (!text) return;
+          button.disabled = true;
+          try {
+            const res = await fetch("/api/session-prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ handle, text }) });
+            const data = await res.json();
+            if (data && data.ok) { if (input) input.value = ""; setTimeout(() => fetchPanes(), 800); }
+            else showToast((data && data.error) || "Failed to send");
+          } catch (e) { showToast("Failed to send"); }
+          finally { button.disabled = false; }
+          return;
+        }
+        const agent = state.agents.find((item) => item.handle === handle);
         if (!agent) return;
         if (button.dataset.paneAction === "activity") {
           openAgentActivity(agent.handle);

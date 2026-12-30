@@ -5291,3 +5291,8 @@ html[data-theme="dark"] ::placeholder {
 .pane-tool-state { color:#5f6368; font-size:10px; }
 .pane-tool-summary, .pane-tool-out { color:#444746; margin-top:3px; white-space:pre-wrap; }
 .pane-chat-empty { color:#5f6368; font-size:12px; padding:12px; }
+
+/* session chat compose */
+.pane-chat-compose { display:flex; gap:8px; padding:8px 10px; border-top:1px solid #e0e3e7; background:#fff; }
+.pane-chat-input { flex:1; min-width:0; border:1px solid #dadce0; border-radius:18px; padding:8px 12px; font:inherit; font-size:13px; }
+.pane-chat-input:focus { outline:none; border-color:#1a73e8; }
