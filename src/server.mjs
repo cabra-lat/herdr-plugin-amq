@@ -644,6 +644,14 @@ export function startWebServer({
     }
 
     if (pathname === "/api/session-prompt" && req.method === "POST") {
+      // local UI mutation: same-origin only
+      const origin = String(req.headers.origin || "");
+      const host = String(req.headers.host || "");
+      if (origin && host && origin !== `http://${host}` && origin !== `https://${host}`) {
+        res.writeHead(403, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: false, error: "forbidden" }));
+        return;
+      }
       const body = await parseJsonBody(req);
       const handle = String(body?.handle || "").trim();
       const text = String(body?.text || "").trim();
