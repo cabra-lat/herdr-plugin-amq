@@ -12,6 +12,7 @@ import { createStore } from './store.js?v=1';
   const setLocale = i18n?.setLocale || (() => false);
   const applyTranslations = i18n?.applyTranslations || (() => {});
   const panesStore = createStore({ panes: [], focus: null });
+  panesStore.subscribe(() => { if (state.currentView === 'panes') renderPaneCards(); });
   const state = {
     activeAccount: "all",
     activePersona: "user",
