@@ -36,3 +36,39 @@ export function renderCoordinatorMetrics(deps) {
     if (coordinatorMetricsUpdated) coordinatorMetricsUpdated.textContent = `${t("common.updated")} ${new Date(metrics.generatedAt || Date.now()).toLocaleTimeString(state.locale)}`;
   }
 
+
+export function wireMetricsHandlers(deps) {
+  const { coordinatorDoorbellManual, coordinatorDoorbellEnabled, coordinatorDoorbellStatus, coordinatorDoorbellLog, coordinatorDoorbellCooldown, t, formatMetricDuration } = deps;
+  coordinatorDoorbellManual?.addEventListener("click", async () => {
+    coordinatorDoorbellManual.disabled = true;
+    try {
+      const res = await fetch("/api/coordinator-doorbell/ping", { method: "POST", headers: { "X-AGmail-Doorbell": "1" } });
+      const data = await res.json();
+      if (!res.ok || !data.ok) throw new Error(data.error || "Manual doorbell failed");
+      if (coordinatorDoorbellStatus) coordinatorDoorbellStatus.textContent = t("metrics.manualSent");
+      if (coordinatorDoorbellLog) coordinatorDoorbellLog.textContent = data.log?.length ? data.log.join("\n") : t("metrics.noDoorbells");
+    } catch (err) {
+      if (coordinatorDoorbellStatus) coordinatorDoorbellStatus.textContent = `Manual doorbell failed: ${err.message}`;
+    } finally {
+      coordinatorDoorbellManual.disabled = false;
+    }
+  });
+
+  coordinatorDoorbellEnabled?.addEventListener("change", async () => {
+    try {
+      const res = await fetch("/api/coordinator-doorbell", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: coordinatorDoorbellEnabled.checked }),
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "Unable to save setting");
+      const cooldown = formatMetricDuration(data.config?.cooldownMs);
+      if (coordinatorDoorbellStatus) coordinatorDoorbellStatus.textContent = data.config.enabled ? t("metrics.doorbellEnabled") : t("metrics.doorbellDisabled");
+      if (coordinatorDoorbellCooldown) coordinatorDoorbellCooldown.textContent = `${t("metrics.cooldown")}: ${cooldown}`;
+      if (coordinatorDoorbellLog) coordinatorDoorbellLog.textContent = data.log?.length ? data.log.join("\n") : t("metrics.noDoorbells");
+    } catch (err) {
+      if (coordinatorDoorbellStatus) coordinatorDoorbellStatus.textContent = `Save failed: ${err.message}`;
+    }
+  });
+}

@@ -1,0 +1,37 @@
+export function createInitialState() {
+  const pref = document.documentElement.dataset.themePreference;
+  const layout = document.documentElement.dataset.readingLayout;
+  return {
+    activeAccount: "all",
+    activePersona: "user",
+    activeFolder: "inbox",
+    activeCategory: "all",
+    viewMode: "threads",
+    searchQuery: "",
+    selectedThreadId: null,
+    selectedMessageId: null,
+    starredIds: new Set(JSON.parse(localStorage.getItem("agmail_starred") || "[]")),
+    items: [],
+    hangoutThreads: [],
+    page: 1,
+    pageSize: 50,
+    total: 0,
+    totalPages: 1,
+    agents: [],
+    worktrees: [],
+    briefs: [],
+    status: {},
+    contextTarget: null,
+    currentView: "mail",
+    readingLayout: layout === "full" ? "full" : "split",
+    themePreference: ["system", "light", "dark"].includes(pref) ? pref : "system",
+    detailOpen: false,
+    board: null,
+    boardFilterAgent: "all",
+    boardSearchQuery: "",
+    selectedTaskId: null,
+    activeAgentHandle: null,
+    mailError: null,
+    locale: window.__AGMAIL_I18N__?.locale || "en",
+  };
+}

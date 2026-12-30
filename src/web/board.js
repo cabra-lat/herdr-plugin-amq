@@ -241,3 +241,45 @@ export function renderBoard(deps) {
     });
   }
 
+
+export async function moveTaskCard(taskId, targetCol, deps) {
+  const { state, renderBoard, fetchBoard, getActiveSender, showToast, sheetStageButtons } = deps;
+  if (!state.board || !state.board.columns) return;
+  let movedTask = null;
+  for (const [colName, list] of Object.entries(state.board.columns)) {
+    const idx = list.findIndex((t) => t.id === taskId);
+    if (idx >= 0) { movedTask = list.splice(idx, 1)[0]; break; }
+  }
+  if (movedTask) {
+    movedTask.status = targetCol;
+    state.board.columns[targetCol].unshift(movedTask);
+    renderBoard();
+  }
+  if (state.selectedTaskId === taskId && sheetStageButtons) {
+    sheetStageButtons.querySelectorAll(".sheet-stage-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.stage === targetCol);
+    });
+  }
+  try {
+    await fetch(`/api/board/tasks/${encodeURIComponent(taskId)}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: targetCol, from: getActiveSender(), notify: true }),
+    });
+    showToast(`Task moved to ${targetCol} (AMQ alert sent)`);
+  } catch (err) {
+    console.warn("[board] Move task failed:", err.message);
+    fetchBoard();
+  }
+}
+
+export async function deleteTaskCard(taskId, deps) {
+  const { state, closeTaskSheet, fetchBoard } = deps;
+  if (state.selectedTaskId === taskId) closeTaskSheet();
+  try {
+    await fetch(`/api/board/tasks/${encodeURIComponent(taskId)}`, { method: "DELETE" });
+    fetchBoard();
+  } catch (err) {
+    alert("Delete failed: " + err.message);
+  }
+}

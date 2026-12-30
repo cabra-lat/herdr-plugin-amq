@@ -1,6 +1,6 @@
 import { paneCardInnerHTML, wirePaneCard, renderPaneChat } from './panes.js?v=1';
-import { renderBoard as renderBoardView } from './board.js?v=1';
-import { renderCoordinatorMetrics as renderCoordinatorMetricsView } from './metrics.js?v=1';
+import { renderBoard as renderBoardView, moveTaskCard as moveTaskCardView, deleteTaskCard as deleteTaskCardView } from './board.js?v=1';
+import { renderCoordinatorMetrics as renderCoordinatorMetricsView, wireMetricsHandlers } from './metrics.js?v=1';
 import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView } from './mail.js?v=1';
 import { escapeHtml, formatMetricDuration } from './util.js?v=1';
 import { getJSON, postJSON } from './api.js?v=1';
@@ -2907,39 +2907,7 @@ import { createStore } from './store.js?v=1';
     return renderCoordinatorMetricsView({ state, t, escapeHtml, formatMetricDuration, formatHistoryWindow, coordinatorMetricsGrid, coordinatorAlerts, coordinatorMetricsUpdated });
   }
 
-  coordinatorDoorbellManual?.addEventListener("click", async () => {
-    coordinatorDoorbellManual.disabled = true;
-    try {
-      const res = await fetch("/api/coordinator-doorbell/ping", { method: "POST", headers: { "X-AGmail-Doorbell": "1" } });
-      const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.error || "Manual doorbell failed");
-      if (coordinatorDoorbellStatus) coordinatorDoorbellStatus.textContent = t("metrics.manualSent");
-      if (coordinatorDoorbellLog) coordinatorDoorbellLog.textContent = data.log?.length ? data.log.join("\n") : t("metrics.noDoorbells");
-    } catch (err) {
-      if (coordinatorDoorbellStatus) coordinatorDoorbellStatus.textContent = `Manual doorbell failed: ${err.message}`;
-    } finally {
-      coordinatorDoorbellManual.disabled = false;
-    }
-  });
-
-  coordinatorDoorbellEnabled?.addEventListener("change", async () => {
-    try {
-      const res = await fetch("/api/coordinator-doorbell", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ enabled: coordinatorDoorbellEnabled.checked }),
-      });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || "Unable to save setting");
-      const cooldown = formatMetricDuration(data.config?.cooldownMs);
-      if (coordinatorDoorbellStatus) coordinatorDoorbellStatus.textContent = data.config.enabled ? t("metrics.doorbellEnabled") : t("metrics.doorbellDisabled");
-      if (coordinatorDoorbellCooldown) coordinatorDoorbellCooldown.textContent = `${t("metrics.cooldown")}: ${cooldown}`;
-      if (coordinatorDoorbellLog) coordinatorDoorbellLog.textContent = data.log?.length ? data.log.join("\n") : t("metrics.noDoorbells");
-    } catch (err) {
-      if (coordinatorDoorbellStatus) coordinatorDoorbellStatus.textContent = `Save failed: ${err.message}`;
-    }
-  });
-
+  wireMetricsHandlers({ coordinatorDoorbellManual, coordinatorDoorbellEnabled, coordinatorDoorbellStatus, coordinatorDoorbellLog, coordinatorDoorbellCooldown, t, formatMetricDuration });
   // Terminal-style autofit: measure the longest line and shrink the
   // monospace type so it fits without wrapping (real terminals never wrap;
   // they scroll). Falls back to horizontal scroll for extreme cases.
@@ -3104,60 +3072,11 @@ import { createStore } from './store.js?v=1';
   }
 
   async function moveTaskCard(taskId, targetCol) {
-    if (!state.board || !state.board.columns) return;
-
-    // Optimistic local state update
-    let movedTask = null;
-    for (const [colName, list] of Object.entries(state.board.columns)) {
-      const idx = list.findIndex((t) => t.id === taskId);
-      if (idx >= 0) {
-        movedTask = list.splice(idx, 1)[0];
-        break;
-      }
-    }
-
-    if (movedTask) {
-      movedTask.status = targetCol;
-      state.board.columns[targetCol].unshift(movedTask);
-      renderBoard();
-    }
-
-    // Sync sheet stage button if sheet is open for this task
-    if (state.selectedTaskId === taskId && sheetStageButtons) {
-      sheetStageButtons.querySelectorAll(".sheet-stage-btn").forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.stage === targetCol);
-      });
-    }
-
-    try {
-      await fetch(`/api/board/tasks/${encodeURIComponent(taskId)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          status: targetCol,
-          from: getActiveSender(),
-          notify: true,
-        }),
-      });
-      showToast(`Task moved to ${targetCol} (AMQ alert sent)`);
-    } catch (err) {
-      console.warn("[board] Move task failed:", err.message);
-      fetchBoard();
-    }
+    return moveTaskCardView(taskId, targetCol, { state, renderBoard, fetchBoard, getActiveSender, showToast, sheetStageButtons });
   }
 
   async function deleteTaskCard(taskId) {
-    if (state.selectedTaskId === taskId) {
-      closeTaskSheet();
-    }
-    try {
-      await fetch(`/api/board/tasks/${encodeURIComponent(taskId)}`, {
-        method: "DELETE",
-      });
-      fetchBoard();
-    } catch (err) {
-      alert("Delete failed: " + err.message);
-    }
+    return deleteTaskCardView(taskId, { state, closeTaskSheet, fetchBoard });
   }
 
   function renderTaskOwnerTip() {
