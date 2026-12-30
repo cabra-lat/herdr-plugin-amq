@@ -1172,7 +1172,7 @@ import { createStore } from './store.js?v=1';
   }
 
   function renderThreadList(threads) {
-    return renderThreadListView(threads, { state, formatTimestamp, highlightTerms, mailListEl, openThread, attachStarListeners });
+    return renderThreadListView(threads, { state, formatTimestamp, highlightTerms, mailListEl, openThread, attachStarListeners, renderList });
   }
 
   function renderFlatList(messages) {

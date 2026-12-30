@@ -1,67 +1,53 @@
 import { escapeHtml } from './util.js?v=1';
+import { patchList } from './patch.js?v=1';
 
 export function renderThreadList(threads, deps) {
   const { state, formatTimestamp, highlightTerms, mailListEl, openThread, attachStarListeners } = deps;
-  let html = "";
-  for (const t of threads) {
-    const isUnread = t.hasUnread;
-    const isStarred = state.starredIds.has(t.threadId);
-    const isSelected = state.selectedThreadId === t.threadId;
-    const dateStr = formatTimestamp(t.latestCreated);
-
-    const senders = t.participants.join(", ");
-    const countSuffix = t.messageCount > 1 ? `<span class="thread-count-badge">(${t.messageCount})</span>` : "";
-
-    let badgesHtml = "";
-    if (isUnread) badgesHtml += `<span class="tag-badge tag-new">New</span>`;
-    if (t.hasImage) badgesHtml += `<span title="Contains image artifacts">🖼️</span>`;
-    if (t.hasAttachment) badgesHtml += `<span title="Contains file attachments">📎</span>`;
-    if ((t.subject + " " + t.latestSnippet).includes("PASS")) badgesHtml += `<span class="tag-badge tag-gate">Gate</span>`;
-
-    const subjectHighlighted = highlightTerms(escapeHtml(t.subject || "(no subject)"), state.searchQuery);
-    const snippetHighlighted = highlightTerms(escapeHtml(t.latestSnippet || ""), state.searchQuery);
-    const sendersHighlighted = highlightTerms(escapeHtml(senders), state.searchQuery);
-
-    html += `
-        <div class="mail-row ${isUnread ? "unread" : "read"} ${isSelected ? "selected" : ""}" data-thread-id="${t.threadId}" role="button" tabindex="0" aria-current="${isSelected ? "true" : "false"}">
+  patchList(mailListEl, threads, {
+    key: (t) => t.threadId,
+    create: () => { const el = document.createElement('div'); el.className = 'mail-row'; el.setAttribute('role','button'); el.tabIndex=0; el._bound=false; return el; },
+    update: (el, t) => {
+      const isUnread = t.hasUnread;
+      const isStarred = state.starredIds.has(t.threadId);
+      const isSelected = state.selectedThreadId === t.threadId;
+      const dateStr = formatTimestamp(t.latestCreated);
+      const senders = t.participants.join(", ");
+      const countSuffix = t.messageCount > 1 ? `<span class="thread-count-badge">(${t.messageCount})</span>` : "";
+      let badgesHtml = "";
+      if (isUnread) badgesHtml += `<span class="tag-badge tag-new">New</span>`;
+      if (t.hasImage) badgesHtml += `<span title="Contains image artifacts">🖼️</span>`;
+      if (t.hasAttachment) badgesHtml += `<span title="Contains file attachments">📎</span>`;
+      if ((t.subject + " " + t.latestSnippet).includes("PASS")) badgesHtml += `<span class="tag-badge tag-gate">Gate</span>`;
+      const subjectHighlighted = highlightTerms(escapeHtml(t.subject || "(no subject)"), state.searchQuery);
+      const snippetHighlighted = highlightTerms(escapeHtml(t.latestSnippet || ""), state.searchQuery);
+      const sendersHighlighted = highlightTerms(escapeHtml(senders), state.searchQuery);
+      el.className = `mail-row ${isUnread ? "unread" : "read"} ${isSelected ? "selected" : ""}`;
+      el.dataset.threadId = t.threadId;
+      el.setAttribute('aria-current', isSelected ? 'true' : 'false');
+      const sig = [isUnread,isStarred,isSelected,dateStr,senders,countSuffix,badgesHtml,subjectHighlighted,snippetHighlighted,sendersHighlighted].join('|');
+      if (el.dataset.sig !== sig) {
+        el.innerHTML = `
           <div class="mail-row-actions">
-            <button class="star-btn ${isStarred ? "starred" : ""}" data-star-id="${t.threadId}" title="Star thread">
-              ${isStarred ? "★" : "☆"}
-            </button>
+            <button class="star-btn ${isStarred ? "starred" : ""}" data-star-id="${t.threadId}" title="Star thread">${isStarred ? "★" : "☆"}</button>
           </div>
-          <div class="mail-sender" title="${senders}">
-            <span>${sendersHighlighted}</span> ${countSuffix}
-          </div>
+          <div class="mail-sender" title="${senders}"><span>${sendersHighlighted}</span> ${countSuffix}</div>
           <div class="mail-subject-wrap">
             <span class="mail-subject">${subjectHighlighted}</span>
             <span class="mail-snippet">: ${snippetHighlighted}</span>
             <div class="mail-badges">${badgesHtml}</div>
           </div>
-          <div class="mail-date">${dateStr}</div>
-        </div>
-      `;
-  }
-
-  mailListEl.innerHTML = html;
-
-  mailListEl.querySelectorAll(".mail-row").forEach((row) => {
-    const activate = () => {
-      const threadId = row.dataset.threadId;
-      const thread = state.items.find((t) => t.threadId === threadId);
-      if (thread) openThread(thread);
-    };
-    row.addEventListener("click", (e) => {
-      if (!e.target.closest(".star-btn")) activate();
-    });
-    row.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        activate();
+          <div class="mail-date">${dateStr}</div>`;
+        el.dataset.sig = sig;
       }
-    });
+      if (!el._bound) {
+        const activate = () => { const thread = state.items.find((x) => x.threadId === el.dataset.threadId); if (thread) openThread(thread); };
+        el.addEventListener('click', (e) => { if (!e.target.closest('.star-btn')) activate(); });
+        el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); } });
+        el._bound = true;
+      }
+    }
   });
-
-  attachStarListeners({ state, mailListEl, renderList });
+  attachStarListeners({ state, mailListEl, renderList: deps.renderList });
 }
 
 
