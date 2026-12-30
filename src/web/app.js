@@ -2,7 +2,7 @@ import { paneCardInnerHTML, wirePaneCard, renderPaneChat } from './panes.js?v=1'
 import { renderBoard as renderBoardView, moveTaskCard as moveTaskCardView, deleteTaskCard as deleteTaskCardView } from './board.js?v=1';
 import { renderCoordinatorMetrics as renderCoordinatorMetricsView, wireMetricsHandlers } from './metrics.js?v=1';
 import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView, markMessageRead as markMessageReadView, markThreadRead as markThreadReadView, openThread as openThreadView, openSingleMessage as openSingleMessageView, renderFlatList as renderFlatListView, getContextualSmartReplies as getContextualSmartRepliesView, renderMessageSourceTools as renderMessageSourceToolsView, wireMessageSourceTools as wireMessageSourceToolsView, renderAttachmentsSection as renderAttachmentsSectionView } from './mail.js?v=1';
-import { escapeHtml, formatMetricDuration, renderMarkdown, formatTimestamp } from './util.js?v=1';
+import { escapeHtml, formatMetricDuration, renderMarkdown, formatTimestamp, levenshtein, highlightTerms } from './util.js?v=1';
 import { getJSON, postJSON } from './api.js?v=1';
 import { createStore } from './store.js?v=1';
 import { createInitialState } from './state.js?v=1';
@@ -1018,72 +1018,6 @@ import { createInitialState } from './state.js?v=1';
     composeSubjectEl.value = `Status check: ${agent.profile?.name || agent.handle}`;
     composeBodyEl.value = `Checking in on ${agent.profile?.name || agent.handle}.\n\nCurrent activity: ${agentActivityText(agent, getAgentTask(agent.handle))}\n\n`;
   }
-
-  function levenshtein(a, b) {
-    if (a.length === 0) return b.length;
-    if (b.length === 0) return a.length;
-    const matrix = [];
-    for (let i = 0; i <= b.length; i++) matrix[i] = [i];
-    for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
-    for (let i = 1; i <= b.length; i++) {
-      for (let j = 1; j <= a.length; j++) {
-        if (b.charAt(i - 1) === a.charAt(j - 1)) {
-          matrix[i][j] = matrix[i - 1][j - 1];
-        } else {
-          matrix[i][j] = Math.min(
-            matrix[i - 1][j - 1] + 1,
-            Math.min(matrix[i][j - 1] + 1, matrix[i - 1][j] + 1)
-          );
-        }
-      }
-    }
-    return matrix[b.length][a.length];
-  }
-
-  function highlightTerms(htmlText, query) {
-    if (!htmlText || !query) return htmlText;
-
-    const rawTokens = (query.match(/(?:[^\s"]+|"[^"]*")+/g) || []);
-    const tokens = [];
-
-    for (const raw of rawTokens) {
-      const clean = raw.replace(/^"|"$/g, "").trim();
-      if (!clean) continue;
-      if (clean.includes(":")) {
-        const idx = clean.indexOf(":");
-        const prefix = clean.slice(0, idx).toLowerCase();
-        const val = clean.slice(idx + 1).replace(/^"|"$/g, "").trim();
-        if ((prefix === "from" || prefix === "to" || prefix === "recipient") && val && val.toLowerCase() !== "me") {
-          tokens.push(val);
-        }
-      } else if (clean.length >= 1) {
-        tokens.push(clean);
-      }
-    }
-
-    if (!tokens.length) return htmlText;
-
-    let result = htmlText;
-    for (const term of tokens) {
-      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-      const regex = new RegExp(`(?![^<]*>)(${escaped})`, "gi");
-      if (regex.test(result)) {
-        result = result.replace(regex, '<mark class="search-highlight">$1</mark>');
-      } else if (term.length >= 4) {
-        // Fuzzy word match highlighting for typo queries (e.g. filtwr -> filter)
-        const t = term.toLowerCase();
-        result = result.replace(/(?![^<]*>)\b([a-zA-Z0-9_-]+)\b/g, (match, word) => {
-          const w = word.toLowerCase();
-          if (Math.abs(w.length - t.length) <= 2 && levenshtein(w, t) <= (t.length <= 5 ? 1 : 2)) {
-            return `<mark class="search-highlight">${word}</mark>`;
-          }
-          return match;
-        });
-      }
-    }
-    return result;
-  }
-
 
   function getContextualSmartReplies(subject = "", body = "", kind = "") { return getContextualSmartRepliesView(subject, body, kind); }
 
