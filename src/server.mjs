@@ -32,6 +32,7 @@ import {
   getAgentBrief,
   saveAgentBrief,
 } from "./briefs.mjs";
+import { getOpencodeSessionStatusMap, ensureOpencodeSessionForHandle, listOpencodeSessionMessages, formatOpencodeMessages } from "./opencode.mjs";
 import {
   isDaemonRunning,
   startDaemonBackground,

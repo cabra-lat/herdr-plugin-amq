@@ -6,6 +6,7 @@ import { scanAgentBriefs } from "./briefs.mjs";
 import { ensureAgentWorktree } from "./worktrees.mjs";
 import { registerAgent, formatAgentTitle } from "./store.mjs";
 import { getHerdrAgents, isHerdrAvailable } from "./herdr.mjs";
+import { ensureOpencodeSessionForHandle } from "./opencode.mjs";
 
 /**
  * Parse agent handles from AGENTS.md, GEMINI.md, or CLAUDE.md
