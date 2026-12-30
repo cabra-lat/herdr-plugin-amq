@@ -619,3 +619,29 @@ export function wirePagination(deps) {
   prevPageBtn?.addEventListener("click", () => { if (state.page > 1) { state.page--; fetchData(); } });
   nextPageBtn?.addEventListener("click", () => { if (state.page < state.totalPages) { state.page++; fetchData(); } });
 }
+
+export function renderList(deps) {
+  const { state, t, escapeHtml, mailListEl, pageInfoEl, prevPageBtn, nextPageBtn, filterInfoEl, getActiveSender, renderThreadList, renderFlatList } = deps;
+  if (state.mailError) { mailListEl.innerHTML = `<div class="empty-state">${escapeHtml(`${t("mail.error")}: ${state.mailError}`)}</div>`; return; }
+  let filtered = [...state.items];
+  if (state.activeCategory === "gate") {
+    filtered = filtered.filter((item) => { const text = (item.subject + " " + (item.latestSnippet || item.snippet || "")).toLowerCase(); return text.includes("gate") || text.includes("verify") || text.includes("pass") || text.includes("lock"); });
+  } else if (state.activeCategory === "brainstorm") {
+    filtered = filtered.filter((item) => { const text = (item.subject + " " + (item.latestSnippet || item.snippet || "")).toLowerCase(); return text.includes("brainstorm") || text.includes("survey") || text.includes("design"); });
+  }
+  if (state.activeFolder === "starred") {
+    filtered = filtered.filter((item) => state.starredIds.has(state.viewMode === "threads" ? item.threadId : item.id));
+    state.total = filtered.length; state.totalPages = 1; state.page = 1;
+  }
+  const countLabel = state.viewMode === "threads" ? t("mail.threads") : t("mail.messages");
+  const start = state.total === 0 ? 0 : (state.page - 1) * state.pageSize + 1;
+  const end = Math.min(state.page * state.pageSize, state.total);
+  pageInfoEl.textContent = state.total > 0 ? `${start}-${end} of ${state.total.toLocaleString()} ${countLabel}` : `0 ${countLabel}`;
+  if (prevPageBtn) prevPageBtn.disabled = state.page <= 1;
+  if (nextPageBtn) nextPageBtn.disabled = state.page >= state.totalPages;
+  const currentPersona = getActiveSender();
+  filterInfoEl.textContent = `${t("mail.account")}: ${state.activeAccount} • ${t("mail.persona")}: ${currentPersona} • ${t("mail.mode")}: ${state.viewMode}`;
+  if (!filtered.length) { mailListEl.innerHTML = `<div class="empty-state">${escapeHtml(t("mail.empty"))}</div>`; return; }
+  if (state.viewMode === "threads") renderThreadList(filtered);
+  else renderFlatList(filtered);
+}
