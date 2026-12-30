@@ -380,3 +380,140 @@ export async function renderSheetTransmissions(task, deps) {
     });
   });
 }
+
+export function openTaskSheet(taskId, deps) {
+  const { state, t, escapeHtml, renderTaskOwnerTip, renderSheetTransmissions, taskSheetBackdrop, taskSheetDrawer, sheetTabsBar, sheetStageButtons, sheetTaskIdPill, sheetTaskTitle, sheetTaskDesc, sheetTaskOwnerBadge, sheetTaskCreated, sheetTaskUpdated, sheetDescExpandText, sheetDescExpandIcon, sheetDispatchFrom, sheetDispatchTo, sheetDispatchBody, getActiveSender, switchSheetTab } = deps;
+    if (!taskId) return;
+    const foundTask = findTaskById(taskId);
+    if (!foundTask) return;
+
+    state.selectedTaskId = taskId;
+
+    // Header info
+    if (sheetTaskId) sheetTaskId.textContent = `#${foundTask.id}`;
+    if (sheetTaskSource) {
+      const isEmVoo = foundTask.source === "status_em_voo";
+      const isCustom = foundTask.source === "custom";
+      sheetTaskSource.textContent = isEmVoo ? "Em Voo (STATUS.md)" : isCustom ? "Custom AMQ" : "STATUS.md";
+      sheetTaskSource.className = `kanban-source-badge ${isEmVoo ? "badge-em-voo" : ""}`;
+    }
+    if (sheetTaskTitle) sheetTaskTitle.textContent = foundTask.title;
+
+    // Stage buttons
+    if (sheetStageButtons) {
+      sheetStageButtons.querySelectorAll(".sheet-stage-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.stage === foundTask.status);
+      });
+    }
+
+    // Populate Owner Select & Avatar
+    if (sheetOwnerSelect) {
+      let ownerOptions = "";
+      const handles = state.agents.map((a) => a.handle);
+      if (!handles.includes("coordinator")) handles.unshift("coordinator");
+
+      for (const h of handles) {
+        const agentObj = state.agents.find((a) => a.handle === h);
+        const name = agentObj?.profile?.name || h;
+        const sel = h === foundTask.owner ? "selected" : "";
+        optionsHtml = `<option value="${escapeHtml(h)}" ${sel}>@${escapeHtml(h)} (${escapeHtml(name)})</option>`;
+        ownerOptions += optionsHtml;
+      }
+      sheetOwnerSelect.innerHTML = ownerOptions;
+      sheetOwnerSelect.value = foundTask.owner || "coordinator";
+    }
+
+    if (sheetOwnerAvatar) {
+      const currentOwnerObj = state.agents.find((a) => a.handle === foundTask.owner);
+      const prof = currentOwnerObj?.profile || {
+        name: foundTask.owner,
+        emoji: (foundTask.owner || "?").slice(0, 1).toUpperCase(),
+        color: "#1a73e8",
+      };
+      sheetOwnerAvatar.textContent = prof.emoji;
+      sheetOwnerAvatar.style.backgroundColor = prof.color;
+    }
+
+    // Thread ID
+    const threadKey = `agboard/${foundTask.id}`;
+    if (sheetThreadId) sheetThreadId.textContent = threadKey;
+    if (sheetDispatchThreadPreview) sheetDispatchThreadPreview.textContent = threadKey;
+
+    // Description / Context
+    if (sheetTaskDesc) {
+      sheetTaskDesc.classList.remove("is-compact-scroll");
+      if (sheetDescExpandIcon) sheetDescExpandIcon.textContent = "📖";
+      if (sheetDescExpandText) sheetDescExpandText.textContent = "Foco na Descrição";
+      sheetTaskDesc.scrollTop = 0;
+
+      const rawDesc = foundTask.description || "";
+      if (rawDesc.trim()) {
+        sheetTaskDesc.innerHTML = renderMarkdown(rawDesc);
+      } else {
+        sheetTaskDesc.innerHTML = `<em style="color:var(--text-muted);font-size:13px;">Nenhuma descrição adicional informada para esta tarefa.</em>`;
+      }
+    }
+
+    // Populate Dispatch From & To
+    const handles = state.agents.map((a) => a.handle);
+    if (!handles.includes("coordinator")) handles.unshift("coordinator");
+
+    if (sheetDispatchFrom) {
+      let fromOptions = "";
+      const currentPersona = getActiveSender();
+      for (const h of handles) {
+        const sel = h === currentPersona ? "selected" : "";
+        fromOptions += `<option value="${escapeHtml(h)}" ${sel}>${escapeHtml(h)}</option>`;
+      }
+      if (!handles.includes("user")) {
+        fromOptions += `<option value="user" ${currentPersona === "user" ? "selected" : ""}>user (Human operator)</option>`;
+      }
+      sheetDispatchFrom.innerHTML = fromOptions;
+    }
+
+    if (sheetDispatchTo) {
+      let toOptions = "";
+      for (const h of handles) {
+        const sel = h === foundTask.owner ? "selected" : "";
+        toOptions += `<option value="${escapeHtml(h)}" ${sel}>${escapeHtml(h)}</option>`;
+      }
+      sheetDispatchTo.innerHTML = toOptions;
+      sheetDispatchTo.value = foundTask.owner || "coordinator";
+    }
+
+    if (sheetDispatchBody) sheetDispatchBody.value = "";
+
+    // Reset view tab to integrated view
+    switchSheetTab("all");
+
+    // Render linked transmissions
+    renderSheetTransmissions(foundTask);
+
+    // Show drawer
+    taskSheetBackdrop?.classList.remove("hidden");
+    taskSheetDrawer?.classList.remove("hidden");
+  }
+
+  function switchSheetTab(tabName) {
+    if (!taskSheetDrawer) return;
+    taskSheetDrawer.setAttribute("data-tab", tabName);
+    if (sheetTabsBar) {
+      sheetTabsBar.querySelectorAll(".sheet-tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+    }
+    if (sheetDescBackBtn) {
+      sheetDescBackBtn.style.display = tabName === "desc" ? "inline-flex" : "none";
+    }
+    if (sheetDescExpandIcon && sheetDescExpandText) {
+      if (tabName === "desc") {
+        sheetDescExpandIcon.textContent = "📜";
+        sheetDescExpandText.textContent = "Visão Integrada";
+      } else {
+        sheetDescExpandIcon.textContent = "📖";
+        sheetDescExpandText.textContent = "Foco na Descrição";
+      }
+    }
+  }
+
+
