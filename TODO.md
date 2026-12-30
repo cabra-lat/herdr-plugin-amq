@@ -11,4 +11,4 @@
 - [x] Skip chat DOM patch while user is typing in that pane (but keep status updates) (chat still updates; input preserved)
 - [ ] Theme sweep: remaining hardcoded colors in dashboard CSS
 - [ ] Faster first load / loading skeleton for panes
-- [ ] Session prompt endpoint: auth/guardrails consistent with other mutation routes
+- [ ] Session prompt endpoint: auth/guardrails consistent with other mutation routes (needs client header/cookie wiring)
