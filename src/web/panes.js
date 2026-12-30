@@ -1,4 +1,6 @@
-export function renderPaneChat(messages, { escapeHtml }) {
+import { escapeHtml } from './util.js?v=1';
+
+export function renderPaneChat(messages) {
   const items = (Array.isArray(messages) ? messages : []).slice().sort((a,b) => (a?.time?.created||0) - (b?.time?.created||0));
   if (!items.length) return '<div class="pane-chat-empty">(no messages yet)</div>';
   const out = [];

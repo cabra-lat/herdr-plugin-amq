@@ -1,4 +1,5 @@
 import { renderPaneChat } from './panes.js?v=1';
+import { escapeHtml } from './util.js?v=1';
 // AGmail Client Application
 (function () {
   const i18n = window.agmailI18n;
@@ -2484,14 +2485,6 @@ import { renderPaneChat } from './panes.js?v=1';
     return d.toLocaleDateString([], { month: "short", day: "numeric" });
   }
 
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#039;");
-  }
 
   function showToast(msg) {
     const toast = document.createElement("div");
@@ -3164,7 +3157,7 @@ import { renderPaneChat } from './panes.js?v=1';
     const message = latestHangoutMessage({ handle: p.handle });
     const messageText = message ? message.snippet || message.body || t("panes.noReport") : t("panes.noReport");
     const chat = (p.kind === "opencode-session" && Array.isArray(p.messages))
-      ? `<div class="pane-card-output pane-chat">${renderPaneChat(p.messages, { escapeHtml })}</div>`
+      ? `<div class="pane-card-output pane-chat">${renderPaneChat(p.messages)}</div>`
       : `<pre class="pane-card-output">${p.ok ? escapeHtml(p.output || "(empty)") : escapeHtml(t("panes.unavailableCard"))}</pre>`;
     return `
           <div class="pane-card-header">
@@ -3211,7 +3204,7 @@ import { renderPaneChat } from './panes.js?v=1';
             pane.messages = Array.isArray(pane.messages) ? pane.messages : [];
             pane.messages.push({ type: "user", text, time: { created: Date.now() }, optimistic: true });
             const chatEl = card.querySelector('.pane-chat');
-            if (chatEl) { chatEl.innerHTML = renderPaneChat(pane.messages, { escapeHtml }); chatEl.scrollTop = chatEl.scrollHeight; }
+            if (chatEl) { chatEl.innerHTML = renderPaneChat(pane.messages); chatEl.scrollTop = chatEl.scrollHeight; }
             if (input) { input.value = ""; input.focus(); }
           } else if (input) { input.value = ""; }
           try {
@@ -3280,7 +3273,7 @@ import { renderPaneChat } from './panes.js?v=1';
           const chatEl = card.querySelector('.pane-chat');
           const preEl = card.querySelector('pre.pane-card-output');
           if (chatEl && p.kind === 'opencode-session' && Array.isArray(p.messages)) {
-            chatEl.innerHTML = renderPaneChat(p.messages, { escapeHtml });
+            chatEl.innerHTML = renderPaneChat(p.messages);
           } else if (preEl) {
             preEl.textContent = p.ok ? (p.output || "(empty)") : t("panes.unavailableCard");
           }
