@@ -1,4 +1,4 @@
-import { paneCardInnerHTML, wirePaneCard } from './panes.js?v=1';
+import { paneCardInnerHTML, wirePaneCard, renderPaneChat } from './panes.js?v=1';
 import { renderBoard as renderBoardView } from './board.js?v=1';
 import { renderCoordinatorMetrics as renderCoordinatorMetricsView } from './metrics.js?v=1';
 import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView } from './mail.js?v=1';
@@ -2852,8 +2852,13 @@ import { createStore } from './store.js?v=1';
   function stopPanesPoll() { if (panesPollTimer) { clearInterval(panesPollTimer); panesPollTimer = null; } }
   function startPanesPoll() {
     stopPanesPoll();
-    panesPollTimer = setInterval(() => { if (state.currentView === 'panes') fetchPanes(); }, 4000);
+    panesPollTimer = setInterval(() => {
+      if (state.currentView === 'panes' && !document.hidden) fetchPanes();
+    }, 4000);
   }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && state.currentView === 'panes') fetchPanes();
+  });
 
   function switchView(viewName) {
     state.currentView = viewName;
@@ -3058,9 +3063,17 @@ import { createStore } from './store.js?v=1';
           const chatEl = card.querySelector('.pane-chat');
           const preEl = card.querySelector('pre.pane-card-output');
           if (chatEl && p.kind === 'opencode-session' && Array.isArray(p.messages)) {
-            chatEl.innerHTML = renderPaneChat(p.messages);
+            const key = String(p.messages.length) + ':' + String(p.messages[p.messages.length-1]?.id || p.messages[p.messages.length-1]?.time?.created || '');
+            if (chatEl.dataset.renderKey !== key) {
+              chatEl.innerHTML = renderPaneChat(p.messages);
+              chatEl.dataset.renderKey = key;
+            }
           } else if (preEl) {
-            preEl.textContent = p.ok ? (p.output || "(empty)") : t("panes.unavailableCard");
+            const key = p.ok ? (p.output || "(empty)") : 'err';
+            if (preEl.dataset.renderKey !== key) {
+              preEl.textContent = p.ok ? (p.output || "(empty)") : t("panes.unavailableCard");
+              preEl.dataset.renderKey = key;
+            }
           }
         }
       });
