@@ -23,6 +23,7 @@ import { createInitialState } from './state.js?v=1';
 
   // DOM Elements
   const mailListEl = document.getElementById("mail-list");
+  const mailLoadingBar = document.getElementById("mail-loading-bar");
   const mailListViewEl = document.getElementById("mail-list-view");
   const mailDetailViewEl = document.getElementById("mail-detail-view");
   const contentSplitterEl = document.getElementById("splitter-view");
@@ -164,6 +165,7 @@ import { createInitialState } from './state.js?v=1';
   const panesViewSection = document.getElementById("panes-view-section");
   const metricsViewSection = document.getElementById("metrics-view-section");
   const panesGridEl = document.getElementById("panes-grid");
+  const panesLoadingBar = document.getElementById("panes-loading-bar");
   const panesUpdatedAtEl = document.getElementById("panes-updated-at");
   const refreshPanesBtn = document.getElementById("refresh-panes-btn");
   const panesLinesSelect = document.getElementById("panes-lines-select");
@@ -2095,6 +2097,7 @@ import { createInitialState } from './state.js?v=1';
     if (firstPaint) {
       panesGridEl.innerHTML = `<div class="kanban-empty">${escapeHtml(t("panes.loading"))}</div>`;
     }
+    panesLoadingBar?.classList.remove('hidden');
     if (refreshPanesBtn) refreshPanesBtn.disabled = true;
     try {
       const params = new URLSearchParams({ lines: String(lines) });
@@ -2110,6 +2113,7 @@ import { createInitialState } from './state.js?v=1';
       if (myGen !== panesFetchGen) return;
       panesGridEl.innerHTML = `<div class="kanban-empty">${escapeHtml(t("panes.unavailable"))}</div>`;
     } finally {
+      panesLoadingBar?.classList.add('hidden');
       if (refreshPanesBtn) refreshPanesBtn.disabled = false;
     }
   }
