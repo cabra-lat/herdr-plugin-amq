@@ -532,3 +532,36 @@ export function renderAttachmentsSection(attachments) {
   let selectedSuggestionIndex = -1;
   let currentSuggestions = [];
 
+
+export function wireComposeSend(deps) {
+  const { composeFormEl, composeFromEl, composeToEl, composeSubjectEl, composeThreadEl, composeBodyEl, composeModalEl, getActiveSender, fetchData } = deps;
+  composeFormEl.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const from = getActiveSender(composeFromEl.value);
+    const to = composeToEl.value;
+    const subject = composeSubjectEl.value;
+    const thread = composeThreadEl.value;
+    const body = composeBodyEl.value;
+    const submitBtn = document.getElementById("compose-submit-btn");
+    submitBtn.disabled = true;
+    submitBtn.textContent = "Sending...";
+    try {
+      const res = await fetch("/api/send", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from, to, subject, thread, body }) });
+      const data = await res.json();
+      if (data.ok) {
+        composeModalEl.classList.add("hidden");
+        composeSubjectEl.value = "";
+        composeBodyEl.value = "";
+        composeThreadEl.value = "";
+        fetchData();
+      } else {
+        alert("Send failed: " + (data.error || "unknown"));
+      }
+    } catch (err) {
+      alert("Error: " + err.message);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Send";
+    }
+  });
+}

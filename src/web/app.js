@@ -1,7 +1,7 @@
 import { paneCardInnerHTML, wirePaneCard, renderPaneChat } from './panes.js?v=1';
 import { renderBoard as renderBoardView, moveTaskCard as moveTaskCardView, deleteTaskCard as deleteTaskCardView } from './board.js?v=1';
 import { renderCoordinatorMetrics as renderCoordinatorMetricsView, wireMetricsHandlers } from './metrics.js?v=1';
-import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView, markMessageRead as markMessageReadView, markThreadRead as markThreadReadView, openThread as openThreadView, openSingleMessage as openSingleMessageView, renderFlatList as renderFlatListView, getContextualSmartReplies as getContextualSmartRepliesView, renderMessageSourceTools as renderMessageSourceToolsView, wireMessageSourceTools as wireMessageSourceToolsView, renderAttachmentsSection as renderAttachmentsSectionView } from './mail.js?v=1';
+import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView, markMessageRead as markMessageReadView, markThreadRead as markThreadReadView, openThread as openThreadView, openSingleMessage as openSingleMessageView, renderFlatList as renderFlatListView, getContextualSmartReplies as getContextualSmartRepliesView, renderMessageSourceTools as renderMessageSourceToolsView, wireMessageSourceTools as wireMessageSourceToolsView, renderAttachmentsSection as renderAttachmentsSectionView, wireComposeSend } from './mail.js?v=1';
 import { escapeHtml, formatMetricDuration, renderMarkdown, formatTimestamp, levenshtein, highlightTerms } from './util.js?v=1';
 import { getJSON, postJSON } from './api.js?v=1';
 import { createStore } from './store.js?v=1';
@@ -1515,42 +1515,7 @@ import { createInitialState } from './state.js?v=1';
     composeModalEl.classList.add("hidden");
   });
 
-  composeFormEl.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const from = getActiveSender(composeFromEl.value);
-    const to = composeToEl.value;
-    const subject = composeSubjectEl.value;
-    const thread = composeThreadEl.value;
-    const body = composeBodyEl.value;
-
-    const submitBtn = document.getElementById("compose-submit-btn");
-    submitBtn.disabled = true;
-    submitBtn.textContent = "Sending...";
-
-    try {
-      const res = await fetch("/api/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ from, to, subject, thread, body }),
-      });
-      const data = await res.json();
-
-      if (data.ok) {
-        composeModalEl.classList.add("hidden");
-        composeSubjectEl.value = "";
-        composeBodyEl.value = "";
-        composeThreadEl.value = "";
-        fetchData();
-      } else {
-        alert("Send failed: " + (data.error || "unknown"));
-      }
-    } catch (err) {
-      alert("Error: " + err.message);
-    } finally {
-      submitBtn.disabled = false;
-      submitBtn.textContent = "Send";
-    }
-  });
+  wireComposeSend({ composeFormEl, composeFromEl, composeToEl, composeSubjectEl, composeThreadEl, composeBodyEl, composeModalEl, getActiveSender, fetchData });
 
   // ─── Server-Sent Events (SSE) ───────────────────────────────────────────────
 
