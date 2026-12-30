@@ -1,5 +1,6 @@
 import { renderPaneChat } from './panes.js?v=1';
 import { escapeHtml, formatMetricDuration } from './util.js?v=1';
+import { getJSON, postJSON } from './api.js?v=1';
 // AGmail Client Application
 (function () {
   const i18n = window.agmailI18n;
@@ -3107,8 +3108,7 @@ import { escapeHtml, formatMetricDuration } from './util.js?v=1';
     try {
       const params = new URLSearchParams({ lines: String(lines) });
       if (focus) params.set("handle", focus);
-      const res = await fetch(`/api/panes?${params.toString()}`);
-      const panes = await res.json();
+      const panes = await getJSON(`/api/panes?${params.toString()}`);
       if (myGen !== panesFetchGen || state.currentView !== "panes") return;
       state.lastPanes = Array.isArray(panes) ? panes : [];
       renderPaneCards();
@@ -3201,8 +3201,7 @@ import { escapeHtml, formatMetricDuration } from './util.js?v=1';
             if (input) { input.value = ""; input.focus(); }
           } else if (input) { input.value = ""; }
           try {
-            const res = await fetch("/api/session-prompt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ handle, text }) });
-            const data = await res.json();
+            const data = await postJSON("/api/session-prompt", { handle, text });
             if (data && data.ok) { setTimeout(() => fetchPanes(), 1200); setTimeout(() => fetchPanes(), 4000); }
             else { showToast((data && data.error) || "Failed to send"); fetchPanes(); }
           } catch (e) { showToast("Failed to send"); }
