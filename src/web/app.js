@@ -3149,22 +3149,27 @@
     if (!items.length) return '<div class="pane-chat-empty">(no messages yet)</div>';
     const out = [];
     for (const msg of items) {
-      const role = (msg?.info?.role || msg?.role || "unknown");
-      const parts = Array.isArray(msg?.parts) ? msg.parts : [];
+      const role = (msg?.info?.role || msg?.role || msg?.type || "unknown");
+      const parts = Array.isArray(msg?.parts) ? msg.parts : (Array.isArray(msg?.content) ? msg.content : []);
       let text = "";
       const tools = [];
+      if (!parts.length && (msg?.text || msg?.info?.text)) {
+        text = String(msg.text || msg.info?.text || "").trim();
+      }
       for (const part of parts) {
         const type = part?.type || "text";
         if (type === "text") {
           const t = String(part.text || part.content || "").trim();
           if (t) text += (text ? "\n" : "") + t;
-        } else if (type === "tool" || type === "tool-invocation" || type === "tool_call") {
+        } else if (type === "tool" || type === "tool-invocation" || type === "tool_call" || type === "tool_use") {
           const name = part.tool || part.name || part.toolName || "tool";
           const state = part.state?.status || part.status || "";
           const input = part.state?.input ?? part.input ?? part.args;
           let summary = "";
           if (input && typeof input === "object") {
             summary = Object.entries(input).slice(0, 2).map(([k,v]) => k + "=" + String(typeof v === "string" ? v : JSON.stringify(v)).slice(0, 60)).join(" ");
+          } else if (typeof input === "string" && input) {
+            summary = input.slice(0, 120);
           }
           tools.push({ name, state, summary, output: part.state?.output ?? part.output ?? part.result });
         } else if (type === "reasoning") {

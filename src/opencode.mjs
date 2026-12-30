@@ -211,7 +211,7 @@ export function formatOpencodeMessages(messages, { maxChars = 6000 } = {}) {
   const items = Array.isArray(messages?.data) ? messages.data : Array.isArray(messages) ? messages : [];
   const lines = [];
   for (const msg of items) {
-    const role = msg?.info?.role || msg?.role || "unknown";
+    const role = msg?.info?.role || msg?.role || msg?.type || "unknown";
     const parts = Array.isArray(msg?.parts) ? msg.parts : Array.isArray(msg?.content) ? msg.content : [];
     if (parts.length === 0 && (msg?.text || msg?.info?.text)) {
       lines.push(`[${role}] ${asText(msg.text || msg.info?.text)}`);
@@ -222,7 +222,7 @@ export function formatOpencodeMessages(messages, { maxChars = 6000 } = {}) {
       if (type === "text") {
         const text = asText(part.text || part.content || "").trim();
         if (text) lines.push(`[${role}] ${text}`);
-      } else if (type === "tool" || type === "tool-invocation" || type === "tool_call") {
+      } else if (type === "tool" || type === "tool-invocation" || type === "tool_call" || type === "tool_use") {
         const name = part.tool || part.name || part.toolName || "tool";
         const state = part.state?.status || part.status || "";
         const input = part.state?.input ?? part.input ?? part.args;
@@ -230,6 +230,8 @@ export function formatOpencodeMessages(messages, { maxChars = 6000 } = {}) {
         if (input && typeof input === "object") {
           const summary = Object.entries(input).slice(0, 3).map(([k,v]) => `${k}=${asText(v).slice(0, 80)}`).join(" ");
           if (summary) line += " " + summary;
+        } else if (typeof input === "string" && input) {
+          line += " " + input.slice(0, 120);
         }
         lines.push(line);
         const out = part.state?.output ?? part.output ?? part.result;
