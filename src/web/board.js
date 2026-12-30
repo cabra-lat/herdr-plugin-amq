@@ -287,3 +287,16 @@ export async function deleteTaskCard(taskId, deps) {
     alert("Delete failed: " + err.message);
   }
 }
+
+export function closeTaskSheet(deps) {
+  const { state, taskSheetDrawer, taskSheetBackdrop, sheetWideIcon, sheetWideText } = deps;
+  if (taskSheetDrawer) {
+    taskSheetDrawer.classList.add("hidden");
+    taskSheetDrawer.classList.remove("drawer-wide");
+    taskSheetDrawer.removeAttribute("data-tab");
+    if (sheetWideIcon) sheetWideIcon.textContent = "↔️";
+    if (sheetWideText) sheetWideText.textContent = "Expandir Ficha";
+  }
+  taskSheetBackdrop?.classList.add("hidden");
+  state.selectedTaskId = null;
+}

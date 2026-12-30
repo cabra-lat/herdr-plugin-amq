@@ -1,5 +1,5 @@
 import { paneCardInnerHTML, wirePaneCard, renderPaneChat } from './panes.js?v=1';
-import { renderBoard as renderBoardView, moveTaskCard as moveTaskCardView, deleteTaskCard as deleteTaskCardView } from './board.js?v=1';
+import { renderBoard as renderBoardView, moveTaskCard as moveTaskCardView, deleteTaskCard as deleteTaskCardView, closeTaskSheet as closeTaskSheetView } from './board.js?v=1';
 import { renderCoordinatorMetrics as renderCoordinatorMetricsView, wireMetricsHandlers } from './metrics.js?v=1';
 import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView, markMessageRead as markMessageReadView, markThreadRead as markThreadReadView, openThread as openThreadView, openSingleMessage as openSingleMessageView, renderFlatList as renderFlatListView, getContextualSmartReplies as getContextualSmartRepliesView, renderMessageSourceTools as renderMessageSourceToolsView, wireMessageSourceTools as wireMessageSourceToolsView, renderAttachmentsSection as renderAttachmentsSectionView, wireComposeSend } from './mail.js?v=1';
 import { escapeHtml, formatMetricDuration, renderMarkdown, formatTimestamp, levenshtein, highlightTerms } from './util.js?v=1';
@@ -2601,17 +2601,7 @@ import { createInitialState } from './state.js?v=1';
     }
   }
 
-  function closeTaskSheet() {
-    if (taskSheetDrawer) {
-      taskSheetDrawer.classList.add("hidden");
-      taskSheetDrawer.classList.remove("drawer-wide");
-      taskSheetDrawer.removeAttribute("data-tab");
-      if (sheetWideIcon) sheetWideIcon.textContent = "↔️";
-      if (sheetWideText) sheetWideText.textContent = "Expandir Ficha";
-    }
-    taskSheetBackdrop?.classList.add("hidden");
-    state.selectedTaskId = null;
-  }
+  function closeTaskSheet() { return closeTaskSheetView({ state, taskSheetDrawer, taskSheetBackdrop, sheetWideIcon, sheetWideText }); }
 
   function setupKanbanBoard() {
     // Navigation view switching
