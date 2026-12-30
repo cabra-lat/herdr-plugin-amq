@@ -28,8 +28,8 @@
 ## Batch C — store-driven UI (steps 2-4)
 - [ ] C1. `createStore` + selectors + subscribe(render) used by panes/mail/board/metrics.
 - [x] C2. Generic keyed list patch helper (`patchList(container, items, key, renderItem, updateItem)`).
-- [~] C3. Mail: preserve selection/scroll; no full list rebuild on poll. (thread list keyed)
-- [ ] C4. Board: preserve drag/scroll; patch cards.
+- [x] C3. Mail: preserve selection/scroll; no full list rebuild on poll. (thread+flat keyed)
+- [~] C4. Board: preserve drag/scroll; patch cards. (skip unchanged column rebuild)
 - [ ] C5. Metrics: render from store snapshots.
 
 ## Batch D — theme/UX cleanup
