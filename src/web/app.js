@@ -2,7 +2,7 @@ import { paneCardInnerHTML, wirePaneCard, renderPaneChat } from './panes.js?v=1'
 import { renderBoard as renderBoardView, moveTaskCard as moveTaskCardView, deleteTaskCard as deleteTaskCardView } from './board.js?v=1';
 import { renderCoordinatorMetrics as renderCoordinatorMetricsView, wireMetricsHandlers } from './metrics.js?v=1';
 import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView, markMessageRead as markMessageReadView, markThreadRead as markThreadReadView, openThread as openThreadView, openSingleMessage as openSingleMessageView, renderFlatList as renderFlatListView, getContextualSmartReplies as getContextualSmartRepliesView, renderMessageSourceTools as renderMessageSourceToolsView, wireMessageSourceTools as wireMessageSourceToolsView, renderAttachmentsSection as renderAttachmentsSectionView } from './mail.js?v=1';
-import { escapeHtml, formatMetricDuration, renderMarkdown } from './util.js?v=1';
+import { escapeHtml, formatMetricDuration, renderMarkdown, formatTimestamp } from './util.js?v=1';
 import { getJSON, postJSON } from './api.js?v=1';
 import { createStore } from './store.js?v=1';
 import { createInitialState } from './state.js?v=1';
@@ -1714,16 +1714,6 @@ import { createInitialState } from './state.js?v=1';
 
   // ─── Utilities ─────────────────────────────────────────────────────────────
 
-  function formatTimestamp(isoStr) {
-    if (!isoStr) return "";
-    const d = new Date(isoStr);
-    const now = new Date();
-    const isToday = d.toDateString() === now.toDateString();
-    if (isToday) {
-      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    }
-    return d.toLocaleDateString([], { month: "short", day: "numeric" });
-  }
 
 
   function showToast(msg) {

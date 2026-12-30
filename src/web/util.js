@@ -210,3 +210,12 @@ export function renderMarkdown(md) {
   //   copy     -> the same bytes on the clipboard, from the JSON envelope rather than by
   //               scraping the tab, so a copied source is not a second lossy rendering.
 
+
+export function formatTimestamp(isoStr) {
+  if (!isoStr) return "";
+  const d = new Date(isoStr);
+  const now = new Date();
+  const isToday = d.toDateString() === now.toDateString();
+  if (isToday) return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleDateString([], { month: "short", day: "numeric" });
+}
