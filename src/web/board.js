@@ -300,3 +300,83 @@ export function closeTaskSheet(deps) {
   taskSheetBackdrop?.classList.add("hidden");
   state.selectedTaskId = null;
 }
+
+export async function renderSheetTransmissions(task, deps) {
+  const { state, sheetThreadList, sheetThreadBadge, sheetTabBadge, fetchTaskTransmissions, renderMarkdown, renderAttachmentsSection, renderMessageSourceTools, wireMessageSourceTools, escapeHtml, refs } = deps;
+  if (!task || !sheetThreadList) return;
+  const myGen = ++refs.sheetThreadGen;
+  const firstPaint = refs.sheetThreadTaskId !== task.id || !sheetThreadList.querySelector(".sheet-msg-card");
+  refs.sheetThreadTaskId = task.id;
+  if (firstPaint) {
+    sheetThreadList.innerHTML = `<div class="sheet-msg-empty"><span>Carregando transmissões...</span></div>`;
+  }
+
+  const msgs = await fetchTaskTransmissions(task);
+  if (myGen !== refs.sheetThreadGen || state.selectedTaskId !== task.id) return;
+  if (sheetThreadBadge) sheetThreadBadge.textContent = msgs.length;
+  if (sheetTabBadge) sheetTabBadge.textContent = msgs.length;
+
+  if (!msgs.length) {
+    sheetThreadList.innerHTML = `
+      <div class="sheet-msg-empty">
+        <span>📬 Nenhuma transmissão registrada ainda nesta ficha.</span><br>
+        <span style="font-size:11.5px;color:var(--text-muted);margin-top:4px;display:inline-block;">Use o campo abaixo para enviar a primeira ordem ou atualização diretamente pelo AMQ.</span>
+      </div>
+    `;
+    return;
+  }
+
+  let html = "";
+  msgs.forEach((m, idx) => {
+    const isLatest = idx === msgs.length - 1;
+    const agentObj = state.agents.find((x) => x.handle === m.from);
+    const prof = agentObj?.profile || { name: m.from, emoji: (m.from || "?").slice(0, 1).toUpperCase(), color: "#1a73e8", role: "Persona" };
+    const dateStr = m.created ? new Date(m.created).toLocaleString() : "";
+    const toStr = Array.isArray(m.to) ? m.to.join(", ") : (m.to || "all");
+    const renderedBody = renderMarkdown(m.body || "");
+    const attachmentsHtml = renderAttachmentsSection(m.attachments);
+    const sourceToolsHtml = renderMessageSourceTools(m);
+
+    html += `
+      <div class="sheet-msg-card ${isLatest ? "expanded" : "collapsed"}" data-msg-id="${escapeHtml(m.id)}">
+        <div class="sheet-msg-header">
+          <div class="sheet-msg-header-left">
+            <div class="sheet-msg-avatar" style="background:${prof.color};">${prof.emoji}</div>
+            <strong class="sheet-msg-author">${escapeHtml(prof.name)}</strong>
+            <span class="sheet-msg-snippet">${escapeHtml(m.snippet || "")}</span>
+          </div>
+          <div class="sheet-msg-date">${dateStr}</div>
+        </div>
+        <div class="sheet-msg-body" style="display:${isLatest ? "block" : "none"};">
+          <div style="font-size:11.5px;color:#5f6368;margin-bottom:8px;">
+            <span>De: <strong>${escapeHtml(m.from || "")}</strong> (${escapeHtml(prof.role)}) &lt;${escapeHtml(m.from || "")}@amq&gt;</span> •
+            <span>Para: ${escapeHtml(toStr)}</span> •
+            <span>${dateStr}</span>
+          </div>
+          <div class="md-content">${renderedBody}</div>
+          ${attachmentsHtml}
+          ${sourceToolsHtml}
+        </div>
+      </div>
+    `;
+  });
+
+  sheetThreadList.innerHTML = html;
+  wireMessageSourceTools(sheetThreadList);
+
+  sheetThreadList.querySelectorAll(".sheet-msg-header").forEach((hdr) => {
+    hdr.addEventListener("click", () => {
+      const card = hdr.closest(".sheet-msg-card");
+      const body = card.querySelector(".sheet-msg-body");
+      if (body.style.display === "none") {
+        body.style.display = "block";
+        card.classList.remove("collapsed");
+        card.classList.add("expanded");
+      } else {
+        body.style.display = "none";
+        card.classList.remove("expanded");
+        card.classList.add("collapsed");
+      }
+    });
+  });
+}
