@@ -4323,11 +4323,14 @@ mark.search-highlight {
   }
 
   .page-info {
-    max-width: 74px;
+    max-width: 90px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-size: 11px;
   }
+  .pagination-controls { gap: 6px; }
+  .pagination-controls .icon-btn-small { min-width: 36px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; }
 
   .mail-row {
     display: grid;
