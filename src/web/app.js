@@ -2848,16 +2848,19 @@ import { createStore } from './store.js?v=1';
     }
   }
 
+  let panesPollMs = 4000;
   let panesPollTimer = null;
-  function stopPanesPoll() { if (panesPollTimer) { clearInterval(panesPollTimer); panesPollTimer = null; } }
-  function startPanesPoll() {
+  function stopPanesPoll() { if (panesPollTimer) { clearTimeout(panesPollTimer); panesPollTimer = null; } }
+  function schedulePanesPoll() {
     stopPanesPoll();
-    panesPollTimer = setInterval(() => {
-      if (state.currentView === 'panes' && !document.hidden) fetchPanes();
-    }, 4000);
+    panesPollTimer = setTimeout(async () => {
+      if (state.currentView === 'panes' && !document.hidden) await fetchPanes();
+      if (state.currentView === 'panes') schedulePanesPoll();
+    }, panesPollMs);
   }
+  function startPanesPoll() { panesPollMs = 4000; schedulePanesPoll(); }
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && state.currentView === 'panes') fetchPanes();
+    if (!document.hidden && state.currentView === 'panes') { panesPollMs = 4000; fetchPanes(); schedulePanesPoll(); }
   });
 
   function switchView(viewName) {

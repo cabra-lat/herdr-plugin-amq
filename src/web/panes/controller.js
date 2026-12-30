@@ -32,8 +32,8 @@ export function wirePaneCard(card, deps) {
         try {
           const data = await postJSON("/api/session-prompt", { handle, text });
           if (data && data.ok) { setTimeout(() => fetchPanes(), 1200); setTimeout(() => fetchPanes(), 4000); }
-          else { showToast((data && data.error) || "Failed to send"); fetchPanes(); }
-        } catch (e) { showToast("Failed to send"); }
+          else { showToast((data && data.error) || "Failed to send — retry"); const inp = card.querySelector('[data-pane-chat-input="' + CSS.escape(handle) + '"]'); if (inp && !inp.value) inp.value = text; fetchPanes(); }
+        } catch (e) { showToast("Failed to send — retry"); const inp = card.querySelector('[data-pane-chat-input="' + CSS.escape(handle) + '"]'); if (inp && !inp.value) inp.value = text; }
         finally { button.disabled = false; }
         return;
       }

@@ -52,6 +52,21 @@ flowchart TD
     BUS -.->|Rendered live in Kanban| AGMAIL
 ```
 
+
+
+## OpenCode v2 session mode (one service, many sessions)
+
+If you don't want one OpenCode process per agent, run AMQ in session mode: one shared `opencode` service, one session per handle (`amq:<handle>`), doorbells delivered as session prompts.
+
+```sh
+opencode service status   # or: opencode serve
+
+herdr-amq fleet up --kind opencode-session
+AMQ_DOORBELL_BACKEND=opencode-session herdr-amq bridge-daemon
+AMQ_DOORBELL_BACKEND=opencode-session herdr-amq dashboard
+```
+
+AGmail reads the same `.agent-mail` mail/board. In this mode, Panes shows session messages/tool calls (chat) instead of herdr terminal tails.
 ## Choose an install
 
 ### Published CLI: fastest path
