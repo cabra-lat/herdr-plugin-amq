@@ -1950,6 +1950,7 @@ import { createInitialState } from './state.js?v=1';
             alert(`Failed to save agent: ${data.error || "Unknown error"}`);
           }
         } catch (err) {
+        mailLoadingBar?.classList.add('hidden');
           alert(`Error: ${err.message}`);
         }
       });
