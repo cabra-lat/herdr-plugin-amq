@@ -1,5 +1,5 @@
 import { renderPaneChat } from './panes.js?v=1';
-import { escapeHtml } from './util.js?v=1';
+import { escapeHtml, formatMetricDuration } from './util.js?v=1';
 // AGmail Client Application
 (function () {
   const i18n = window.agmailI18n;
@@ -2980,13 +2980,6 @@ import { escapeHtml } from './util.js?v=1';
     }
   }
 
-  function formatMetricDuration(ms) {
-    if (ms === null || ms === undefined) return "—";
-    const seconds = Math.max(0, Math.round(Number(ms) / 1000));
-    if (seconds < 60) return `${seconds}s`;
-    const minutes = Math.floor(seconds / 60);
-    return `${minutes}m ${seconds % 60}s`;
-  }
 
   async function fetchCoordinatorDoorbellSettings() {
     if (!coordinatorDoorbellEnabled) return;
