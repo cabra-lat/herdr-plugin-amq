@@ -23,7 +23,7 @@
 - [x] B2. Extract metrics/settings handlers to `metrics.js`.
 - [x] B3. Extract board actions/move/delete to `board.js`.
 - [x] B4. Create `dom.js` (selectors) and `state.js` (initial state factory).
-- [~] B5. Leave `app.js` as thin bootstrap/wiring only. (delegates to modules; still large)
+- [~] B5. Leave `app.js` as thin bootstrap/wiring only. (state factory wired; still large)
 
 ## Batch C — store-driven UI (steps 2-4)
 - [ ] C1. `createStore` + selectors + subscribe(render) used by panes/mail/board/metrics.
