@@ -1,28 +1,50 @@
-# TODO
+# TODO / Refactor plan
 
-## Hangout / OpenCode v2 (done / in progress)
-- [x] OpenCode v2 session backend (one service, many sessions) for bridge/fleet
-- [x] Panes show session messages/tool calls as chat bubbles
-- [x] Chat compose sends prompt to session
-- [x] Dark mode variables for chat/panes
-- [x] Optimistic send + 4s poll + preserve input/scroll on re-render
-- [x] Extract `paneCardInnerHTML()` / `wirePaneCard()` helpers
-- [x] In-place DOM update when pane handle list unchanged (no full innerHTML rebuild)
-- [x] Enter-to-send in hangout compose
-- [x] Faster panes fetch (1 session-list call; skeleton text)
-- [x] Session prompt endpoint: same-origin guard (local UI)
-- [~] Theme sweep: remaining hardcoded colors in dashboard CSS (common surfaces/text/borders mapped; more remain)
+## Status (done)
+- [x] OpenCode v2 backend: one shared service, many sessions (`amq:<handle>`), no per-agent opencode process.
+- [x] Bridge delivery + busy status via opencode-session mode.
+- [x] Fleet `--kind opencode-session` provisions sessions (no pane/process).
+- [x] AGmail Panes: session messages/tool calls as chat bubbles + compose send.
+- [x] Dark theme vars for chat/panes; broad hardcoded-color sweep started.
+- [x] Hangout UX: optimistic send, Enter-to-send, 4s poll, preserve focus/scroll, in-place updates.
+- [x] Refactor step 1 started: `app.js` is ES module; extracted `util.js`, `api.js`, `panes.js`, `board.js`, `metrics.js`, `mail.js` (partial).
+- [x] Refactor step 2 started: `store.js` added; `panesStore` wired/subscribed; panes render reads from store.
 
-## Big refactor (poor man's component app, no framework)
-Goal: make the 4.2k-line `src/web/app.js` maintainable and make UI updates state-driven (no full innerHTML nukes).
+## Batch A — finish panes/hangout (first migrated component)
+- [ ] A1. Make `panesStore` the single source of truth (remove `state.lastPanes/panesFocus/panesLines` mirrors).
+- [ ] A2. Split panes module into `panes/view.js` (render) + `panes/controller.js` (fetch/poll/actions).
+- [ ] A3. Keyed DOM patch for chat messages (append new messages; no full chat innerHTML when possible).
+- [ ] A4. Polling scheduler: pause when hidden, fast while focused, backoff on errors.
+- [ ] A5. Session prompt endpoint: same-origin done; add explicit UI error states/retry.
+- [ ] A6. E2E: send message -> optimistic bubble -> refresh keeps focus -> new reply appears.
 
-- [~] 1. Split web JS into ES modules (`src/web/app.js` entry + `state.js`, `api.js`, `dom.js`, `panes.js`, `board.js`, `mail.js`, `metrics.js`) — panes/util/api/board/metrics/mail(partial) extracted; more mail left
-- [~] 2. Introduce tiny store (`createStore(initial, reducer/patch)` + `subscribe(render)`) for shared state (panesStore wired + subscribed)
-- [ ] 3. Component helpers: `html`/`render`/`patch` (morph-lite: update text/attrs/children by key, not full innerHTML)
-- [~] 4. Panes/Hangout as first migrated component (keeps input focus, appends messages, no flicker) — store-backed render in place
-- [ ] 5. Mail list/detail as components (preserve selection/scroll)
-- [ ] 6. Board as component (preserve drag/scroll)
-- [ ] 7. Metrics/status as component
-- [ ] 8. Centralize polling (single scheduler, per-view intervals, pause when hidden)
-- [ ] 9. Theme tokens only (no hardcoded colors); dark/light via CSS vars
-- [ ] 10. Smoke e2e for panes chat send + refresh-no-focus-loss
+## Batch B — complete module split (step 1)
+- [ ] B1. Extract remaining mail functions to `mail.js` (list/detail/actions/render).
+- [ ] B2. Extract metrics/settings handlers to `metrics.js`.
+- [ ] B3. Extract board actions/move/delete to `board.js`.
+- [ ] B4. Create `dom.js` (selectors) and `state.js` (initial state factory).
+- [ ] B5. Leave `app.js` as thin bootstrap/wiring only.
+
+## Batch C — store-driven UI (steps 2-4)
+- [ ] C1. `createStore` + selectors + subscribe(render) used by panes/mail/board/metrics.
+- [ ] C2. Generic keyed list patch helper (`patchList(container, items, key, renderItem, updateItem)`).
+- [ ] C3. Mail: preserve selection/scroll; no full list rebuild on poll.
+- [ ] C4. Board: preserve drag/scroll; patch cards.
+- [ ] C5. Metrics: render from store snapshots.
+
+## Batch D — theme/UX cleanup
+- [ ] D1. Replace remaining hardcoded colors with CSS vars (full sweep).
+- [ ] D2. Dark-mode audit for mail/board/metrics/dialogs.
+- [ ] D3. Loading skeletons + empty/error states consistent.
+- [ ] D4. Mobile layout pass for panes chat.
+
+## Batch E — hardening
+- [ ] E1. Tests for panes store/controller and message-shape rendering.
+- [ ] E2. E2E: panes chat dark mode + no-focus-loss + session prompt.
+- [ ] E3. Bridge/session mode docs in README (opencode-session quickstart).
+- [ ] E4. Release after green checks.
+
+## Working rules
+- Small commits, `npm run check` green each batch item.
+- No blind full rewrite; migrate one component at a time.
+- Prefer DOM patching over `innerHTML = ...` for live-updating views.
