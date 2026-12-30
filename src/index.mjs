@@ -8,3 +8,4 @@ export * from "./briefs.mjs";
 export * from "./worktrees.mjs";
 export * from "./fleet.mjs";
 export * from "./templates.mjs";
+export * from "./opencode.mjs";
