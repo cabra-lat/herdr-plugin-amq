@@ -1,7 +1,7 @@
 import { paneCardInnerHTML, wirePaneCard, renderPaneChat } from './panes.js?v=1';
 import { renderBoard as renderBoardView, moveTaskCard as moveTaskCardView, deleteTaskCard as deleteTaskCardView } from './board.js?v=1';
 import { renderCoordinatorMetrics as renderCoordinatorMetricsView, wireMetricsHandlers } from './metrics.js?v=1';
-import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView } from './mail.js?v=1';
+import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView, markMessageRead as markMessageReadView, markThreadRead as markThreadReadView, openThread as openThreadView, openSingleMessage as openSingleMessageView } from './mail.js?v=1';
 import { escapeHtml, formatMetricDuration } from './util.js?v=1';
 import { getJSON, postJSON } from './api.js?v=1';
 import { createStore } from './store.js?v=1';
@@ -1278,158 +1278,17 @@ import { createStore } from './store.js?v=1';
 
   function hideMessageDetail(restoreFocus = false) { return hideMessageDetailView({ state, contentSplitterEl, mailDetailViewEl, mailListEl }, restoreFocus); }
 
-  async function markMessageRead(message) {
-    // Dashboard persona/account switching is an inspection surface, not an
-    // agent action. Never move an impersonated mailbox message new -> cur;
-    // only the agent's explicit drain/read path may do that.
-    if (state.activeAccount !== "user") return;
-    if (!message?.isNew || state.activeAccount === "all") return;
-    const account = message.targetAccount || state.activeAccount;
-    if (!account || account === "all") return;
-    try {
-      const res = await fetch(`/api/messages/${encodeURIComponent(message.id)}/read?account=${encodeURIComponent(account)}`, { method: "POST" });
-      if (!res.ok) return;
-      message.isNew = false;
-      const thread = state.items.find((item) => item.threadId === state.selectedThreadId);
-      if (thread) thread.hasUnread = (thread.messages || []).some((item) => item.isNew);
-      renderList();
-    } catch {}
+  async function markMessageRead(message) { return markMessageReadView(message, { state, renderList }); }
+
+  function markThreadRead(messages) { return markThreadReadView(messages, { markMessageRead }); }
+
+  function mailDeps() {
+    return { state, detailSubjectEl, detailThreadBadgeEl, threadMessagesListEl, quickReplyTextEl, smartRepliesChipsEl, escapeHtml, highlightTerms, renderMarkdown, renderAttachmentsSection, renderMessageSourceTools, wireMessageSourceTools, getContextualSmartReplies, markThreadRead, showMessageDetail, markMessageRead };
   }
 
-  function markThreadRead(messages) {
-    return Promise.all((messages || []).filter((message) => message.isNew).map((message) => markMessageRead(message)));
-  }
+  function openThread(thread) { return openThreadView(thread, mailDeps()); }
 
-  // ─── Open Thread (Conversation View) ────────────────────────────────────────
-
-  function openThread(thread) {
-    state.selectedThreadId = thread.threadId;
-
-    if (state.searchQuery) {
-      detailSubjectEl.innerHTML = highlightTerms(escapeHtml(thread.subject || "(no subject)"), state.searchQuery);
-    } else {
-      detailSubjectEl.textContent = thread.subject || "(no subject)";
-    }
-    detailThreadBadgeEl.textContent = `#${thread.threadId} (${thread.messageCount})`;
-
-    const msgs = thread.messages || [];
-    let html = "";
-
-    msgs.forEach((m, idx) => {
-      const isLatest = idx === msgs.length - 1;
-      const agentObj = state.agents.find((x) => x.handle === m.from);
-      const prof = agentObj?.profile || { name: m.from, emoji: (m.from || "?").slice(0, 1).toUpperCase(), color: "#1a73e8", role: "Persona" };
-      const dateStr = m.created ? new Date(m.created).toLocaleString() : "";
-      const toStr = Array.isArray(m.to) ? m.to.join(", ") : (m.to || "all");
-      const renderedBody = renderMarkdown(m.body);
-      const highlightedBody = state.searchQuery ? highlightTerms(renderedBody, state.searchQuery) : renderedBody;
-      const attachmentsHtml = renderAttachmentsSection(m.attachments);
-      const sourceToolsHtml = renderMessageSourceTools(m);
-
-      html += `
-        <div class="thread-card ${isLatest ? "expanded" : "collapsed"}" data-card-idx="${idx}" data-msg-id="${m.id}" data-msg-from="${m.from}">
-          <div class="thread-card-header">
-            <div class="thread-card-header-left">
-              <div class="thread-card-avatar" style="background:${prof.color};color:#fff;">${prof.emoji}</div>
-              <strong class="thread-card-author">${prof.name}</strong>
-              <span class="thread-card-snippet">${escapeHtml(m.snippet || "")}</span>
-            </div>
-            <div class="thread-card-date">${dateStr}</div>
-          </div>
-          <div class="thread-card-body">
-            <div style="font-size:12px;color:#5f6368;margin-bottom:12px;">
-              <span>from: <strong>${m.from}</strong> (${prof.role}) &lt;${m.from}@amq&gt;</span> • 
-              <span>to: ${toStr}</span> • 
-              <span>date: ${dateStr}</span>
-            </div>
-            <div class="md-content">${highlightedBody}</div>
-            ${attachmentsHtml}
-            ${sourceToolsHtml}
-          </div>
-        </div>
-      `;
-    });
-
-    threadMessagesListEl.innerHTML = html;
-    wireMessageSourceTools(threadMessagesListEl);
-
-    // Attach card expansion clicks
-    threadMessagesListEl.querySelectorAll(".thread-card-header").forEach((header) => {
-      header.addEventListener("click", () => {
-        const card = header.closest(".thread-card");
-        card.classList.toggle("collapsed");
-        card.classList.toggle("expanded");
-      });
-    });
-
-    // Set reply context to latest message
-    const latestMsg = msgs[msgs.length - 1];
-    state.selectedMessageId = latestMsg ? latestMsg.id : null;
-    quickReplyTextEl.value = "";
-
-    // Dynamic contextual Smart Replies
-    const replies = getContextualSmartReplies(latestMsg?.subject || "", latestMsg?.body || "", latestMsg?.kind || "");
-    smartRepliesChipsEl.innerHTML = replies
-      .map((r) => `<button class="chip" data-text="${escapeHtml(r)}">${escapeHtml(r)}</button>`)
-      .join("");
-
-    void markThreadRead(msgs);
-    showMessageDetail();
-  }
-
-  function openSingleMessage(msg) {
-    state.selectedMessageId = msg.id;
-
-    if (state.searchQuery) {
-      detailSubjectEl.innerHTML = highlightTerms(escapeHtml(msg.subject || "(no subject)"), state.searchQuery);
-    } else {
-      detailSubjectEl.textContent = msg.subject || "(no subject)";
-    }
-    detailThreadBadgeEl.textContent = msg.thread ? `#${msg.thread}` : "";
-
-    const agentObj = state.agents.find((x) => x.handle === msg.from);
-    const prof = agentObj?.profile || { name: msg.from, emoji: (msg.from || "?").slice(0, 1).toUpperCase(), color: "#1a73e8", role: "Persona" };
-    const dateStr = msg.created ? new Date(msg.created).toLocaleString() : "";
-    const toStr = Array.isArray(msg.to) ? msg.to.join(", ") : (msg.to || "all");
-    const renderedBody = renderMarkdown(msg.body);
-    const highlightedBody = state.searchQuery ? highlightTerms(renderedBody, state.searchQuery) : renderedBody;
-    const attachmentsHtml = renderAttachmentsSection(msg.attachments);
-    const sourceToolsHtml = renderMessageSourceTools(msg);
-
-    threadMessagesListEl.innerHTML = `
-      <div class="thread-card expanded" data-msg-id="${msg.id}" data-msg-from="${msg.from}">
-        <div class="thread-card-header">
-          <div class="thread-card-header-left">
-            <div class="thread-card-avatar" style="background:${prof.color};color:#fff;">${prof.emoji}</div>
-            <strong class="thread-card-author">${prof.name}</strong>
-          </div>
-          <div class="thread-card-date">${dateStr}</div>
-        </div>
-        <div class="thread-card-body">
-          <div style="font-size:12px;color:#5f6368;margin-bottom:12px;">
-            <span>from: <strong>${msg.from}</strong> (${prof.role}) &lt;${msg.from}@amq&gt;</span> • 
-            <span>to: ${toStr}</span> • 
-            <span>date: ${dateStr}</span>
-          </div>
-          <div class="md-content">${highlightedBody}</div>
-          ${attachmentsHtml}
-          ${sourceToolsHtml}
-        </div>
-      </div>
-    `;
-
-    wireMessageSourceTools(threadMessagesListEl);
-    quickReplyTextEl.value = "";
-
-    // Dynamic contextual Smart Replies
-    const replies = getContextualSmartReplies(msg.subject || "", msg.body || "", msg.kind || "");
-    smartRepliesChipsEl.innerHTML = replies
-      .map((r) => `<button class="chip" data-text="${escapeHtml(r)}">${escapeHtml(r)}</button>`)
-      .join("");
-
-    void markMessageRead(msg);
-    showMessageDetail();
-  }
+  function openSingleMessage(msg) { return openSingleMessageView(msg, mailDeps()); }
 
   // Expand / collapse all cards in thread
   let allExpanded = false;
