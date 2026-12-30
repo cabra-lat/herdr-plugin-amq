@@ -1206,7 +1206,7 @@ body.sidebar-collapsed .app-sidebar {
 }
 
 .chip {
-  background: #ffffff;
+  background: var(--bg-surface, #ffffff);
   border: 1px solid #c2e7ff;
   border-radius: 16px;
   padding: 6px 14px;
@@ -1230,7 +1230,7 @@ body.sidebar-collapsed .app-sidebar {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  background-color: #ffffff;
+  background-color: var(--bg-surface, #ffffff);
 }
 
 .quick-reply-header {
@@ -1296,7 +1296,7 @@ body.sidebar-collapsed .app-sidebar {
   bottom: 0;
   right: 64px;
   width: 520px;
-  background-color: #ffffff;
+  background-color: var(--bg-surface, #ffffff);
   border-radius: 12px 12px 0 0;
   box-shadow: 0 8px 10px 1px rgba(0,0,0,0.14), 0 3px 14px 2px rgba(0,0,0,0.12), 0 5px 5px -3px rgba(0,0,0,0.2);
   display: flex;
@@ -1416,7 +1416,7 @@ body.sidebar-collapsed .app-sidebar {
   top: 48px;
   right: 0;
   width: min(360px, calc(100vw - 16px));
-  background: #ffffff;
+  background: var(--bg-surface, #ffffff);
   border-radius: 16px;
   box-shadow: 0 4px 16px rgba(60,64,67,0.18), 0 8px 32px rgba(60,64,67,0.12);
   border: 1px solid var(--border-color);
@@ -1504,7 +1504,7 @@ body.sidebar-collapsed .app-sidebar {
   color: var(--text-muted);
   letter-spacing: 0.6px;
   padding: 10px 16px 4px;
-  background: #fff;
+  background: var(--bg-surface, #fff);
 }
 
 .account-dropdown-list {
@@ -1644,7 +1644,7 @@ body.sidebar-collapsed .app-sidebar {
 }
 
 .view-mode-btn.active {
-  background: #ffffff;
+  background: var(--bg-surface, #ffffff);
   color: var(--primary-blue);
   box-shadow: 0 1px 2px rgba(0,0,0,0.1);
 }
@@ -1659,7 +1659,7 @@ body.sidebar-collapsed .app-sidebar {
 .thread-card {
   border: 1px solid var(--border-light);
   border-radius: 10px;
-  background: #ffffff;
+  background: var(--bg-surface, #ffffff);
   overflow: hidden;
   transition: box-shadow 0.15s, border-color 0.15s;
 }
@@ -1738,7 +1738,7 @@ body.sidebar-collapsed .app-sidebar {
   font-size: 14px;
   line-height: 1.6;
   white-space: pre-wrap;
-  background: #ffffff;
+  background: var(--bg-surface, #ffffff);
   color: #202124;
 }
 
@@ -1774,7 +1774,7 @@ body.sidebar-collapsed .app-sidebar {
   top: 46px;
   left: 20px;
   right: 20px;
-  background-color: #ffffff;
+  background-color: var(--bg-surface, #ffffff);
   border-radius: 0 0 24px 24px;
   box-shadow: 0 4px 14px 1px rgba(60,64,67,0.18), 0 1px 4px 0 rgba(60,64,67,0.25);
   border-top: 1px solid #e8eaed;
@@ -1857,7 +1857,7 @@ body.sidebar-collapsed .app-sidebar {
   margin: 14px 0;
   border-radius: 8px;
   border: 1px solid var(--border-color);
-  background: #ffffff;
+  background: var(--bg-surface, #ffffff);
 }
 
 .md-table {
@@ -2425,7 +2425,7 @@ mark.search-highlight {
 .context-menu {
   position: fixed;
   z-index: 10000;
-  background: #ffffff;
+  background: var(--bg-surface, #ffffff);
   border: 1px solid var(--border-color);
   border-radius: 8px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.08);
@@ -2483,7 +2483,7 @@ mark.search-highlight {
 }
 
 .agent-modal-card {
-  background: #ffffff;
+  background: var(--bg-surface, #ffffff);
   width: 480px;
   max-width: 92vw;
   border-radius: 12px;
@@ -2591,7 +2591,7 @@ mark.search-highlight {
   font-size: 13px;
   font-family: inherit;
   color: var(--text-main);
-  background-color: #ffffff;
+  background-color: var(--bg-surface, #ffffff);
   outline: none;
   transition: border-color 0.15s ease;
 }
@@ -2882,7 +2882,7 @@ mark.search-highlight {
   justify-content: space-between;
   padding: 12px 20px;
   border-bottom: 1px solid var(--border-color);
-  background-color: #ffffff;
+  background-color: var(--bg-surface, #ffffff);
   flex-shrink: 0;
   gap: 16px;
   flex-wrap: wrap;
@@ -2973,7 +2973,7 @@ mark.search-highlight {
 
 .board-search-wrap input:focus {
   width: 280px;
-  background-color: #fff;
+  background-color: var(--bg-surface, #fff);
   border-color: var(--google-blue);
   box-shadow: 0 1px 4px rgba(26,115,232,0.2);
 }
@@ -3004,7 +3004,7 @@ mark.search-highlight {
   font-size: 12px;
   font-weight: 500;
   border: 1px solid #dadce0;
-  background-color: #ffffff;
+  background-color: var(--bg-surface, #ffffff);
   color: var(--text-secondary);
   cursor: pointer;
   transition: all 0.15s;
@@ -3114,7 +3114,7 @@ mark.search-highlight {
 
 /* ─── Kanban Cards ─────────────────────────────────────────────────────────── */
 .kanban-card {
-  background-color: #ffffff;
+  background-color: var(--bg-surface, #ffffff);
   border-radius: 8px;
   padding: 12px 14px;
   box-shadow: 0 1px 3px rgba(0,0,0,0.07);
@@ -3253,7 +3253,7 @@ mark.search-highlight {
   width: min(880px, 95vw);
   max-width: 96vw;
   height: 100vh;
-  background-color: #ffffff;
+  background-color: var(--bg-surface, #ffffff);
   z-index: 1001;
   box-shadow: -8px 0 36px rgba(0, 0, 0, 0.18);
   display: flex;
@@ -3434,7 +3434,7 @@ mark.search-highlight {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  background-color: #ffffff;
+  background-color: var(--bg-surface, #ffffff);
   border: 1px solid var(--border-color);
   border-radius: 8px;
   font-size: 12.5px;
@@ -3514,7 +3514,7 @@ mark.search-highlight {
   border: 1px solid var(--border-color);
   border-radius: 6px;
   font-size: 13px;
-  background-color: #ffffff;
+  background-color: var(--bg-surface, #ffffff);
   outline: none;
   font-weight: 500;
 }
@@ -3524,7 +3524,7 @@ mark.search-highlight {
   font-family: var(--font-mono);
   font-size: 12px;
   color: #1a73e8;
-  background-color: #ffffff;
+  background-color: var(--bg-surface, #ffffff);
   border: 1px solid #dadce0;
   border-radius: 6px;
   padding: 5px 8px;
@@ -3538,7 +3538,7 @@ mark.search-highlight {
 .task-sheet-card {
   border: 1px solid var(--border-color);
   border-radius: 10px;
-  background-color: #ffffff;
+  background-color: var(--bg-surface, #ffffff);
   overflow: hidden;
 }
 
@@ -3575,7 +3575,7 @@ mark.search-highlight {
 }
 
 .sheet-tab-btn.active {
-  background-color: #ffffff;
+  background-color: var(--bg-surface, #ffffff);
   color: var(--primary-blue);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
@@ -3608,7 +3608,7 @@ mark.search-highlight {
 .task-sheet-card {
   border: 1px solid #e2e8f0;
   border-radius: 10px;
-  background-color: #ffffff;
+  background-color: var(--bg-surface, #ffffff);
   overflow: hidden;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
 }
@@ -3642,7 +3642,7 @@ mark.search-highlight {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #ffffff;
+  background: var(--bg-surface, #ffffff);
   border: 1px solid var(--border-color);
   border-radius: 6px;
   padding: 5px 12px;
@@ -3661,7 +3661,7 @@ mark.search-highlight {
 
 .task-sheet-card-body {
   padding: 22px 26px;
-  background-color: #ffffff;
+  background-color: var(--bg-surface, #ffffff);
 }
 
 .task-sheet-desc {
@@ -3791,7 +3791,7 @@ mark.search-highlight {
 .sheet-msg-card {
   border: 1px solid var(--border-color);
   border-radius: 8px;
-  background: #ffffff;
+  background: var(--bg-surface, #ffffff);
   overflow: hidden;
   box-shadow: 0 1px 2px rgba(0,0,0,0.03);
 }
@@ -3901,7 +3901,7 @@ mark.search-highlight {
   border: 1px solid var(--border-color);
   border-radius: 6px;
   font-size: 12.5px;
-  background: #fff;
+  background: var(--bg-surface, #fff);
 }
 
 .sheet-dispatch-chips {
@@ -3937,7 +3937,7 @@ mark.search-highlight {
   resize: vertical;
   min-height: 70px;
   outline: none;
-  background: #fff;
+  background: var(--bg-surface, #fff);
   transition: border-color 0.15s;
 }
 
@@ -4231,7 +4231,7 @@ mark.search-highlight {
   }
 
   .search-bar:focus-within {
-    background-color: #ffffff;
+    background-color: var(--bg-surface, #ffffff);
     box-shadow: 0 2px 8px rgba(60, 64, 67, 0.28);
   }
 
@@ -4825,7 +4825,7 @@ mark.search-highlight {
 }
 
 .settings-theme-light {
-  background: #fff;
+  background: var(--bg-surface, #fff);
 }
 
 .settings-theme-dark {
