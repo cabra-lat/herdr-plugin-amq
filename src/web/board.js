@@ -477,3 +477,354 @@ export async function fetchBoard(deps) {
     console.warn("[board] Failed to fetch board:", err.message);
   }
 }
+
+export function setupKanbanBoard(deps) {
+  const { state, navViewMail, navViewBoard, navViewPanes, openPanesFocus, switchView, refreshBoardBtn, boardAgentFilter, boardSearch, createTaskBtn, taskModalBackdrop, closeTaskModalBtn, cancelTaskBtn, taskForm, sheetDispatchBtn, getActiveSender, showToast, fetchBoard, findTaskById, renderSheetTransmissions, renderTaskOwnerTip, taskOwnerSelect, closeTaskSheet, taskSheetBackdrop, closeSheetBtn, sheetStageButtons, sheetWideBtn, taskSheetDrawer, sheetWideIcon, sheetWideText, sheetDescExpandBtn, sheetTaskDesc, sheetDescExpandIcon, sheetDescExpandText, sheetTabsBar, switchSheetTab } = deps;
+    // Navigation view switching
+    navViewMail?.addEventListener("click", () => switchView("mail"));
+    navViewBoard?.addEventListener("click", () => switchView("board"));
+    navViewPanes?.addEventListener("click", () => openPanesFocus(null));
+    navViewMetrics?.addEventListener("click", () => switchView("metrics"));
+    refreshPanesBtn?.addEventListener("click", () => fetchPanes());
+    panesLinesSelect?.addEventListener("change", () => {
+      const lines = parseInt(panesLinesSelect.value, 10) || 40;
+      panesStore.setState({ lines });
+      fetchPanes();
+    });
+    clearPanesFocusBtn?.addEventListener("click", () => openPanesFocus(null));
+
+    // Board search filter
+    boardSearchInput?.addEventListener("input", (e) => {
+      state.boardSearchQuery = e.target.value.trim();
+      renderBoard();
+    });
+
+    // Refresh & sync button
+    refreshBoardBtn?.addEventListener("click", () => {
+      fetchBoard();
+    });
+
+    // New task modal triggers
+    openNewTaskBtn?.addEventListener("click", openNewTaskModal);
+    closeTaskModalBtn?.addEventListener("click", closeNewTaskModal);
+    cancelTaskBtn?.addEventListener("click", closeNewTaskModal);
+    newTaskForm?.addEventListener("submit", submitNewTask);
+    taskOwnerSelect?.addEventListener("change", renderTaskOwnerTip);
+
+    taskModalBackdrop?.addEventListener("click", (e) => {
+      if (e.target === taskModalBackdrop) closeNewTaskModal();
+    });
+
+    // Task Sheet triggers
+    closeTaskSheetBtn?.addEventListener("click", closeTaskSheet);
+    sheetBackBtn?.addEventListener("click", closeTaskSheet);
+    sheetDescBackBtn?.addEventListener("click", () => switchSheetTab("all"));
+    taskSheetBackdrop?.addEventListener("click", closeTaskSheet);
+
+    sheetTabsBar?.addEventListener("click", (e) => {
+      const btn = e.target.closest(".sheet-tab-btn");
+      if (!btn) return;
+      const tab = btn.dataset.tab;
+      if (tab) switchSheetTab(tab);
+    });
+
+    sheetDescExpandBtn?.addEventListener("click", () => {
+      const currentTab = taskSheetDrawer?.getAttribute("data-tab") || "all";
+      switchSheetTab(currentTab === "desc" ? "all" : "desc");
+    });
+
+    sheetWideBtn?.addEventListener("click", () => {
+      if (!taskSheetDrawer) return;
+      const isWide = taskSheetDrawer.classList.toggle("drawer-wide");
+      if (sheetWideIcon) sheetWideIcon.textContent = isWide ? "><" : "↔️";
+      if (sheetWideText) sheetWideText.textContent = isWide ? "Recolher Ficha" : "Expandir Ficha";
+    });
+
+    sheetCopyIdBtn?.addEventListener("click", () => {
+      if (state.selectedTaskId) {
+        navigator.clipboard.writeText(state.selectedTaskId).then(() => {
+          showToast(`ID copiado: ${state.selectedTaskId}`);
+        }).catch(() => {});
+      }
+    });
+
+    sheetRefreshThreadBtn?.addEventListener("click", () => {
+      if (state.selectedTaskId) {
+        const task = findTaskById(state.selectedTaskId);
+        if (task) renderSheetTransmissions(task);
+      }
+    });
+
+    sheetStageButtons?.addEventListener("click", async (e) => {
+      const btn = e.target.closest(".sheet-stage-btn");
+      if (!btn) return;
+      const targetStage = btn.dataset.stage;
+      if (state.selectedTaskId && targetStage) {
+        await moveTaskCard(state.selectedTaskId, targetStage);
+        sheetStageButtons.querySelectorAll(".sheet-stage-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.stage === targetStage);
+        });
+        setTimeout(async () => {
+          const task = findTaskById(state.selectedTaskId);
+          if (task) renderSheetTransmissions(task);
+        }, 350);
+      }
+    });
+
+    sheetOwnerSelect?.addEventListener("change", async () => {
+      const newOwner = sheetOwnerSelect.value;
+      if (state.selectedTaskId && newOwner) {
+        try {
+          await fetch(`/api/board/tasks/${encodeURIComponent(state.selectedTaskId)}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              owner: newOwner,
+              from: getActiveSender(),
+              notify: true,
+            }),
+          });
+          showToast(`Responsável alterado para @${newOwner} (notificação enviada)`);
+          await fetchBoard();
+          openTaskSheet(state.selectedTaskId);
+        } catch (err) {
+          alert("Erro ao alterar responsável: " + err.message);
+        }
+      }
+    });
+
+    sheetDispatchChips?.addEventListener("click", (e) => {
+      const chip = e.target.closest(".chip");
+      if (!chip) return;
+      const tpl = chip.dataset.tpl;
+      const task = findTaskById(state.selectedTaskId);
+      const title = task?.title || "tarefa";
+
+      if (tpl === "status") {
+        sheetDispatchBody.value = `Status update requested for task: ${title}\n\nPlease report current verification gates and blockers.`;
+      } else if (tpl === "block") {
+        sheetDispatchBody.value = `⚠️ Task blocked: ${title}\n\nBlocker reason: [Descreva o bloqueio]\nAssistance needed from: [coordinator/outro agente]`;
+      } else if (tpl === "done") {
+        sheetDispatchBody.value = `✅ Task completed: ${title}\n\nEvidence / proof:\n- Verification command: bash tools/verify-all.sh --quick\n- Result: PASS`;
+      } else if (tpl === "ack") {
+        sheetDispatchBody.value = `ACK. Order received for task: ${title}. Work in progress.`;
+      }
+      sheetDispatchBody.focus();
+    });
+
+    sheetDispatchSendBtn?.addEventListener("click", async () => {
+      if (!state.selectedTaskId) return;
+      const bodyVal = sheetDispatchBody?.value.trim();
+      if (!bodyVal) {
+        alert("Digite uma mensagem para transmitir.");
+        sheetDispatchBody?.focus();
+        return;
+      }
+
+      const fromVal = getActiveSender(sheetDispatchFrom?.value || "");
+      const toVal = sheetDispatchTo?.value || "coordinator";
+      const task = findTaskById(state.selectedTaskId);
+
+      sheetDispatchSendBtn.disabled = true;
+      sheetDispatchSendBtn.innerHTML = `<span>Enviando...</span>`;
+
+      try {
+        const res = await fetch("/api/send", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            from: fromVal,
+            to: [toVal],
+            subject: `[AGboard] ${task ? task.title.slice(0, 50) : "Task update"}`,
+            body: bodyVal,
+            thread: `agboard/${state.selectedTaskId}`,
+            kind: "task",
+          }),
+        });
+
+        const data = await res.json();
+        if (data.ok) {
+          if (sheetDispatchBody) sheetDispatchBody.value = "";
+          showToast(`Transmissão AMQ enviada para @${toVal}!`);
+          await fetchData();
+          const updatedTask = findTaskById(state.selectedTaskId);
+          if (updatedTask) renderSheetTransmissions(updatedTask);
+        } else {
+          alert("Falha ao enviar transmissão: " + (data.error || "desconhecido"));
+        }
+      } catch (err) {
+        alert("Erro: " + err.message);
+      } finally {
+        sheetDispatchSendBtn.disabled = false;
+        sheetDispatchSendBtn.innerHTML = `
+          <svg viewBox="0 0 24 24"><path fill="currentColor" d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+          <span>Enviar Transmissão (AMQ)</span>
+        `;
+      }
+    });
+
+    // Close on Escape key
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (taskSheetDrawer && !taskSheetDrawer.classList.contains("hidden")) {
+          closeTaskSheet();
+        }
+      }
+    });
+  }
+
+  // ─── Mobile Responsiveness & Drawer Setup ───────────────────────────────────
+
+  function setupMobileLayout() {
+    if (toggleSidebarBtn && sidebarBackdrop) {
+      const isMobile = () => window.matchMedia("(max-width: 768px)").matches;
+      toggleSidebarBtn.addEventListener("click", () => {
+        if (isMobile()) {
+          document.body.classList.toggle("sidebar-open");
+          sidebarBackdrop.classList.toggle("hidden", !document.body.classList.contains("sidebar-open"));
+        } else {
+          // Desktop uses an in-flow collapse; it must not show the mobile
+          // full-screen backdrop or dim the application.
+          document.body.classList.toggle("sidebar-collapsed");
+        }
+      });
+
+      sidebarBackdrop.addEventListener("click", () => {
+        document.body.classList.remove("sidebar-open");
+        sidebarBackdrop.classList.add("hidden");
+      });
+
+      window.addEventListener("resize", () => {
+        if (!isMobile()) {
+          document.body.classList.remove("sidebar-open");
+          sidebarBackdrop.classList.add("hidden");
+        }
+      });
+
+      // On mobile, clicking any nav folder item closes drawer
+      document.querySelectorAll(".folder-list .nav-item, .sidebar-views-nav .view-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (window.innerWidth <= 768) {
+            document.body.classList.remove("sidebar-open");
+            sidebarBackdrop.classList.add("hidden");
+          }
+        });
+      });
+    }
+  }
+
+  // ─── Pull / Scroll Down to Reload ──────────────────────────────────────────
+
+  function setupPullToRefresh() {
+    const ptrEl = document.getElementById("pull-to-refresh");
+    const ptrLabel = document.getElementById("ptr-label");
+    if (!ptrEl) return;
+
+    let startY = 0;
+    let currentY = 0;
+    let isPulling = false;
+    let isRefreshing = false;
+    const threshold = 50;
+
+    function getActiveScrollableContainer() {
+      if (state.currentView === "board") {
+        return document.querySelector(".kanban-grid") || boardViewSection;
+      }
+      if (state.detailOpen && !mailDetailViewEl.classList.contains("hidden")) {
+        return mailDetailViewEl;
+      }
+      return mailListViewEl;
+    }
+
+    function isAtTop() {
+      const container = getActiveScrollableContainer();
+      if (!container) return window.scrollY <= 0;
+      return container.scrollTop <= 1 && window.scrollY <= 0;
+    }
+
+    async function triggerReload() {
+      if (isRefreshing) return;
+      isRefreshing = true;
+      ptrEl.classList.remove("pulling", "ready");
+      ptrEl.classList.add("refreshing");
+      if (ptrLabel) ptrLabel.textContent = "Atualizando dados...";
+
+      try {
+        await Promise.allSettled([
+          fetchStatus(),
+          fetchAgents(),
+          fetchBriefs(),
+          fetchWorktrees(),
+          fetchData(),
+          fetchBoard(),
+        ]);
+        if (ptrLabel) ptrLabel.textContent = "Atualizado!";
+      } catch {
+        if (ptrLabel) ptrLabel.textContent = "Erro ao atualizar";
+      } finally {
+        setTimeout(() => {
+          ptrEl.classList.remove("refreshing");
+          ptrEl.style.height = "0px";
+          ptrEl.style.maxHeight = "0px";
+          if (ptrLabel) ptrLabel.textContent = "Puxe para atualizar";
+          isRefreshing = false;
+        }, 400);
+      }
+    }
+
+    // Touch events for mobile pull-to-refresh
+    document.addEventListener("touchstart", (e) => {
+      if (isRefreshing) return;
+      if (isAtTop() && e.touches.length === 1) {
+        startY = e.touches[0].clientY;
+        currentY = startY;
+        isPulling = true;
+      }
+    }, { passive: true });
+
+    document.addEventListener("touchmove", (e) => {
+      if (!isPulling || isRefreshing) return;
+      currentY = e.touches[0].clientY;
+      const diff = currentY - startY;
+
+      if (diff > 0 && isAtTop()) {
+        const pullDist = Math.min(70, diff * 0.45);
+        ptrEl.classList.add("pulling");
+        ptrEl.style.height = `${pullDist}px`;
+        ptrEl.style.maxHeight = `${pullDist}px`;
+
+        if (pullDist >= threshold) {
+          ptrEl.classList.add("ready");
+          if (ptrLabel) ptrLabel.textContent = "Solte para atualizar";
+        } else {
+          ptrEl.classList.remove("ready");
+          if (ptrLabel) ptrLabel.textContent = "Puxe para atualizar";
+        }
+      } else {
+        ptrEl.classList.remove("pulling", "ready");
+        ptrEl.style.height = "0px";
+        ptrEl.style.maxHeight = "0px";
+      }
+    }, { passive: true });
+
+    document.addEventListener("touchend", () => {
+      if (!isPulling || isRefreshing) return;
+      isPulling = false;
+      const diff = currentY - startY;
+      const pullDist = Math.min(70, diff * 0.45);
+
+      if (pullDist >= threshold && isAtTop()) {
+        triggerReload();
+      } else {
+        ptrEl.classList.remove("pulling", "ready");
+        ptrEl.style.height = "0px";
+        ptrEl.style.maxHeight = "0px";
+      }
+    });
+
+    // Click on indicator also triggers reload
+    ptrEl.addEventListener("click", () => {
+      triggerReload();
+    });
+  }
+
