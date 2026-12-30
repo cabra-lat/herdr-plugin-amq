@@ -2010,6 +2010,12 @@ import { createInitialState } from './state.js?v=1';
 
   function switchView(viewName) {
     state.currentView = viewName;
+    // mobile: always close drawer when navigating
+    if (window.innerWidth <= 768) {
+      document.body.classList.remove("sidebar-open");
+      const backdrop = document.getElementById("sidebar-backdrop");
+      if (backdrop) backdrop.classList.add("hidden");
+    }
 
     navViewMail?.classList.toggle("active", viewName === "mail");
     navViewBoard?.classList.toggle("active", viewName === "board");
