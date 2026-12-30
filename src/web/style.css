@@ -609,7 +609,7 @@ body.sidebar-collapsed .app-sidebar {
   padding: 10px;
   border: 1px solid var(--border-light);
   border-radius: 9px;
-  background: var(--bg, #fff);
+  background: var(--bg-surface, #fff);
   color: var(--text-secondary);
   font-size: 11px;
 }
@@ -631,7 +631,7 @@ body.sidebar-collapsed .app-sidebar {
   padding: 10px 12px;
   border: 1px solid var(--border-light);
   border-radius: 9px;
-  background: var(--bg, #fff);
+  background: var(--bg-surface, #fff);
 }
 .coordinator-toggle {
   display: flex;
@@ -700,7 +700,8 @@ body.sidebar-collapsed .app-sidebar {
   border: 1px solid var(--border, #dadce0);
   border-radius: 8px;
   overflow: hidden;
-  background: var(--bg, #fff);
+  background: var(--bg-surface, #fff);
+  color: var(--text-primary);
 }
 .pane-card-header {
   display: flex;
@@ -708,6 +709,7 @@ body.sidebar-collapsed .app-sidebar {
   gap: 8px;
   padding: 8px 10px;
   border-bottom: 1px solid var(--border, #dadce0);
+  background: var(--bg-surface, #fff);
 }
 .pane-card-name {
   font-size: 13px;
@@ -715,7 +717,7 @@ body.sidebar-collapsed .app-sidebar {
 .pane-card-time {
   margin-left: auto;
   font-size: 11px;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 .pane-card-output {
   margin: 0;
