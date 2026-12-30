@@ -1176,7 +1176,7 @@ import { createStore } from './store.js?v=1';
   }
 
   function renderFlatList(messages) {
-    return renderFlatListView(messages, { state, formatTimestamp, highlightTerms, mailListEl, openSingleMessage, attachStarListeners });
+    return renderFlatListView(messages, { state, formatTimestamp, highlightTerms, mailListEl, openSingleMessage, attachStarListeners, renderList });
   }
 
   function attachStarListeners() { return attachStarListenersView({ state, mailListEl, renderList }); }

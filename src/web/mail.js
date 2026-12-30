@@ -262,63 +262,49 @@ export function openSingleMessage(msg, deps) {
 
 export function renderFlatList(messages, deps) {
   const { state, formatTimestamp, highlightTerms, mailListEl, openSingleMessage, attachStarListeners } = deps;
-  let html = "";
-  for (const msg of messages) {
-    const isStarred = state.starredIds.has(msg.id);
-    const isUnread = msg.isNew;
-    const isSelected = state.selectedMessageId === msg.id;
-    const dateStr = formatTimestamp(msg.created);
-
-    let badgesHtml = "";
-    if (isUnread) badgesHtml += `<span class="tag-badge tag-new">New</span>`;
-    if (msg.hasImage) badgesHtml += `<span title="Contains image artifacts">🖼️</span>`;
-    if (msg.hasAttachment) badgesHtml += `<span title="Contains file attachments">📎</span>`;
-    if ((msg.subject + " " + msg.body).includes("PASS")) badgesHtml += `<span class="tag-badge tag-gate">Gate</span>`;
-
-    const subjectHighlighted = highlightTerms(escapeHtml(msg.subject || "(no subject)"), state.searchQuery);
-    const snippetHighlighted = highlightTerms(escapeHtml(msg.snippet || ""), state.searchQuery);
-    const senderHighlighted = highlightTerms(escapeHtml(msg.from || "unknown"), state.searchQuery);
-
-    html += `
-        <div class="mail-row ${isUnread ? "unread" : "read"} ${isSelected ? "selected" : ""}" data-msg-id="${msg.id}" role="button" tabindex="0" aria-current="${isSelected ? "true" : "false"}">
+  patchList(mailListEl, messages, {
+    key: (m) => m.id,
+    create: () => { const el = document.createElement('div'); el.className = 'mail-row'; el.setAttribute('role','button'); el.tabIndex=0; el._bound=false; return el; },
+    update: (el, msg) => {
+      const isStarred = state.starredIds.has(msg.id);
+      const isUnread = msg.isNew;
+      const isSelected = state.selectedMessageId === msg.id;
+      const dateStr = formatTimestamp(msg.created);
+      let badgesHtml = "";
+      if (isUnread) badgesHtml += `<span class="tag-badge tag-new">New</span>`;
+      if (msg.hasImage) badgesHtml += `<span title="Contains image artifacts">🖼️</span>`;
+      if (msg.hasAttachment) badgesHtml += `<span title="Contains file attachments">📎</span>`;
+      if ((msg.subject + " " + msg.body).includes("PASS")) badgesHtml += `<span class="tag-badge tag-gate">Gate</span>`;
+      const subjectHighlighted = highlightTerms(escapeHtml(msg.subject || "(no subject)"), state.searchQuery);
+      const snippetHighlighted = highlightTerms(escapeHtml(msg.snippet || ""), state.searchQuery);
+      const senderHighlighted = highlightTerms(escapeHtml(msg.from || "unknown"), state.searchQuery);
+      el.className = `mail-row ${isUnread ? "unread" : "read"} ${isSelected ? "selected" : ""}`;
+      el.dataset.msgId = msg.id;
+      el.setAttribute('aria-current', isSelected ? 'true' : 'false');
+      const sig = [isStarred,isUnread,isSelected,dateStr,subjectHighlighted,snippetHighlighted,senderHighlighted,badgesHtml].join('|');
+      if (el.dataset.sig !== sig) {
+        el.innerHTML = `
           <div class="mail-row-actions">
-            <button class="star-btn ${isStarred ? "starred" : ""}" data-star-id="${msg.id}" title="Star message">
-              ${isStarred ? "★" : "☆"}
-            </button>
+            <button class="star-btn ${isStarred ? "starred" : ""}" data-star-id="${msg.id}" title="Star message">${isStarred ? "★" : "☆"}</button>
           </div>
-          <div class="mail-sender" title="${msg.from || "unknown"}">
-            ${senderHighlighted}
-          </div>
+          <div class="mail-sender" title="${msg.from || "unknown"}">${senderHighlighted}</div>
           <div class="mail-subject-wrap">
             <span class="mail-subject">${subjectHighlighted}</span>
             <span class="mail-snippet">: ${snippetHighlighted}</span>
             <div class="mail-badges">${badgesHtml}</div>
           </div>
-          <div class="mail-date">${dateStr}</div>
-        </div>
-      `;
-  }
-
-  mailListEl.innerHTML = html;
-
-  mailListEl.querySelectorAll(".mail-row").forEach((row) => {
-    const activate = () => {
-      const msgId = row.dataset.msgId;
-      const msg = state.items.find((m) => m.id === msgId);
-      if (msg) openSingleMessage(msg);
-    };
-    row.addEventListener("click", (e) => {
-      if (!e.target.closest(".star-btn")) activate();
-    });
-    row.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        activate();
+          <div class="mail-date">${dateStr}</div>`;
+        el.dataset.sig = sig;
       }
-    });
+      if (!el._bound) {
+        const activate = () => { const m = state.items.find((x) => x.id === el.dataset.msgId); if (m) openSingleMessage(m); };
+        el.addEventListener('click', (e) => { if (!e.target.closest('.star-btn')) activate(); });
+        el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); } });
+        el._bound = true;
+      }
+    }
   });
-
-  attachStarListeners();
+  attachStarListeners({ state, mailListEl, renderList: deps.renderList });
 }
 
 export function getContextualSmartReplies(subject = "", body = "", kind = "") {
