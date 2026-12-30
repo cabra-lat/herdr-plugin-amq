@@ -1981,7 +1981,8 @@ Options:
     if (res.launched.length > 0) {
       console.log(`\x1b[32m✔ Launched agents (${res.launched.length}):\x1b[0m`);
       for (const l of res.launched) {
-        console.log(`   • ${l.handle} -> pane ${l.paneId} (${l.kind})`);
+        const target = l.sessionId ? `session ${l.sessionId}` : `pane ${l.paneId}`;
+        console.log(`   • ${l.handle} -> ${target} (${l.kind})`);
       }
     }
     if (res.failed.length > 0) {
