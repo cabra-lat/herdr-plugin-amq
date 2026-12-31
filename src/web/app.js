@@ -19,7 +19,11 @@ import { wireGlobals } from './ui.js?v=1';
     try { const raw = localStorage.getItem('agmail:'+key); if (!raw) return null; const v = JSON.parse(raw); if (!v || !v.t) return null; if (Date.now() - v.t > 5*60*1000) return null; return v.data; } catch { return null; }
   }
   function cacheSet(key, data) {
-    try { localStorage.setItem('agmail:'+key, JSON.stringify({ t: Date.now(), data })); } catch {}
+    try {
+      const raw = JSON.stringify({ t: Date.now(), data });
+      if (raw.length > 2_000_000) return; // avoid quota blowup
+      localStorage.setItem('agmail:'+key, raw);
+    } catch {}
   }
 
   async function fetchBriefs() { /* TODO */ }
@@ -622,15 +626,26 @@ import { wireGlobals } from './ui.js?v=1';
       showMailLoading('Loading… requesting');
       const endpoint = state.viewMode === "threads" ? "/api/threads" : "/api/messages";
       const currentPersona = getActiveSender();
+      const effectiveFolder = state.searchQuery ? "all" : (state.activeFolder === "starred" ? "inbox" : state.activeFolder);
       const params = new URLSearchParams({
         account: state.activeAccount,
         persona: currentPersona,
-        folder: state.searchQuery ? "all" : (state.activeFolder === "starred" ? "inbox" : state.activeFolder),
+        folder: effectiveFolder,
         query: state.searchQuery,
         page: String(state.page),
         pageSize: String(state.pageSize),
         paginate: "true",
       });
+      const mailCacheKey = 'mail:' + [endpoint,state.activeAccount,currentPersona,effectiveFolder,state.searchQuery,state.page,state.pageSize].join('|');
+      const cachedMail = cacheGet(mailCacheKey);
+      if (cachedMail && Array.isArray(cachedMail.items) && cachedMail.items.length) {
+        state.items = cachedMail.items;
+        state.total = cachedMail.total || cachedMail.items.length;
+        state.page = cachedMail.page || 1;
+        state.totalPages = cachedMail.totalPages || 1;
+        setMailLoadingStage('Loading… cached, refreshing');
+        try { renderList(); } catch {}
+      }
 
       params.set("stream", "true");
       const res = await fetch(`${endpoint}?${params}`);
@@ -670,6 +685,7 @@ import { wireGlobals } from './ui.js?v=1';
         if (done) { if (buf.trim()) processLine(buf); break; }
       }
       state.mailError = null;
+      try { cacheSet(mailCacheKey, { items: state.items, total: state.total, page: state.page, totalPages: state.totalPages }); } catch {}
       renderList();
       hideMailLoading();
     } catch (e) {
