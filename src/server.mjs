@@ -1210,9 +1210,16 @@ export function startWebServer({
       const page = url.searchParams.get("page") ? parseInt(url.searchParams.get("page"), 10) : undefined;
       const pageSize = url.searchParams.get("pageSize") ? parseInt(url.searchParams.get("pageSize"), 10) : 50;
       const paginate = url.searchParams.get("paginate") === "true" || page !== undefined;
-
+      const stream = url.searchParams.get("stream") === "true";
       const ids = (url.searchParams.get("ids") || "").split(",").map(x=>x.trim()).filter(Boolean);
       const msgs = loadAllMessages(amqRoot, { account, folder, query, persona, page, pageSize, paginate, ids });
+      if (stream && msgs && Array.isArray(msgs.items)) {
+        res.writeHead(200, { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" });
+        res.write(JSON.stringify({ type: "meta", total: msgs.total, page: msgs.page, totalPages: msgs.totalPages }) + "\n");
+        for (const item of msgs.items) res.write(JSON.stringify({ type: "item", item }) + "\n");
+        res.end(JSON.stringify({ type: "done" }) + "\n");
+        return;
+      }
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(msgs));
       return;
@@ -1226,9 +1233,16 @@ export function startWebServer({
       const page = url.searchParams.get("page") ? parseInt(url.searchParams.get("page"), 10) : undefined;
       const pageSize = url.searchParams.get("pageSize") ? parseInt(url.searchParams.get("pageSize"), 10) : 50;
       const paginate = url.searchParams.get("paginate") === "true" || page !== undefined;
-
+      const stream = url.searchParams.get("stream") === "true";
       const ids = (url.searchParams.get("ids") || "").split(",").map(x=>x.trim()).filter(Boolean);
       const threads = loadThreads(amqRoot, { account, folder, query, persona, page, pageSize, paginate, ids });
+      if (stream && threads && Array.isArray(threads.items)) {
+        res.writeHead(200, { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" });
+        res.write(JSON.stringify({ type: "meta", total: threads.total, page: threads.page, totalPages: threads.totalPages }) + "\n");
+        for (const item of threads.items) res.write(JSON.stringify({ type: "item", item }) + "\n");
+        res.end(JSON.stringify({ type: "done" }) + "\n");
+        return;
+      }
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(threads));
       return;

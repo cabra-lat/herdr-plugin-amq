@@ -602,22 +602,41 @@ import { createInitialState } from './state.js?v=1';
         paginate: "true",
       });
 
+      params.set("stream", "true");
       const res = await fetch(`${endpoint}?${params}`);
-      setMailLoadingStage('Loading… received response');
-      const data = await res.json();
-      if (data && typeof data === "object" && "items" in data) {
-        state.mailError = null;
-        state.items = data.items || [];
-        state.total = data.total || 0;
-        state.page = data.page || 1;
-        state.totalPages = data.totalPages || 1;
-      } else {
-        state.items = Array.isArray(data) ? data : [];
-        state.total = state.items.length;
-        state.page = 1;
-        state.totalPages = 1;
+      if (!res.ok || !res.body) throw new Error("mail fetch failed");
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+      state.items = [];
+      let first = true;
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() || "";
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const msg = JSON.parse(line);
+          if (msg.type === "meta") {
+            state.total = msg.total || 0;
+            state.page = msg.page || 1;
+            state.totalPages = msg.totalPages || 1;
+            setMailLoadingStage(`Loading… 0/${state.total}`);
+          } else if (msg.type === "item") {
+            state.items.push(msg.item);
+            if (first || state.items.length % 10 === 0) {
+              setMailLoadingStage(`Loading… ${state.items.length}/${state.total}`);
+              renderList();
+              first = false;
+            }
+          } else if (msg.type === "done") {
+            setMailLoadingStage(`Loading… rendering ${state.items.length} items`);
+          }
+        }
       }
-      setMailLoadingStage(`Loading… rendering ${(state.items||[]).length} items`);
+      state.mailError = null;
       renderList();
       hideMailLoading();
     } catch (e) {
