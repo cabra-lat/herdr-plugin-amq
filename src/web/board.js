@@ -225,7 +225,6 @@ export async function deleteTaskCard(taskId, deps) {
   } catch (err) {
     alert("Delete failed: " + err.message);
   }
-  } catch (err) { console.warn('[board] setupKanbanBoard partial init failed:', err); }
 }
 
 export function closeTaskSheet(deps) {
@@ -693,6 +692,7 @@ export function setupKanbanBoard(deps) {
         }
       }
     });
+  } catch (err) { console.warn('[board] setupKanbanBoard partial init failed:', err); }
   }
 
   // ─── Mobile Responsiveness & Drawer Setup ───────────────────────────────────
