@@ -5354,3 +5354,9 @@ html[data-theme="dark"] .pane-chat-compose .btn-primary:hover { background: var(
 @keyframes loading-bar-slide { from { left: -30%; } to { left: 100%; } }
 html[data-theme="dark"] .loading-bar { background: color-mix(in srgb, var(--primary-blue, #8ab4f8) 20%, transparent); }
 html[data-theme="dark"] .loading-bar::after { background: var(--primary-blue, #8ab4f8); }
+
+/* safety: never block taps when hidden */
+.hidden, [hidden] { display: none !important; }
+#agmail-crash { pointer-events: none; }
+#agmail-crash[style*="display:block"], #agmail-crash[style*="display: block"] { pointer-events: auto; }
+.loading-bar, .loading-bar-label { pointer-events: none; }
