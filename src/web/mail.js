@@ -164,20 +164,20 @@ export function openThread(thread, deps) {
     const sourceToolsHtml = renderMessageSourceTools(m);
 
     html += `
-        <div class="thread-card ${isLatest ? "expanded" : "collapsed"}" data-card-idx="${idx}" data-msg-id="${m.id}" data-msg-from="${m.from}">
+        <div class="thread-card ${isLatest ? "expanded" : "collapsed"}" data-card-idx="${idx}" data-msg-id="${escapeHtml(m.id || "")}" data-msg-from="${escapeHtml(m.from || "")}">
           <div class="thread-card-header">
             <div class="thread-card-header-left">
-              <div class="thread-card-avatar" style="background:${prof.color};color:#fff;">${prof.emoji}</div>
-              <strong class="thread-card-author">${prof.name}</strong>
+              <div class="thread-card-avatar" style="background:${escapeHtml(prof.color || "#1a73e8")};color:#fff;">${escapeHtml(prof.emoji || "?")}</div>
+              <strong class="thread-card-author">${escapeHtml(prof.name || m.from || "")}</strong>
               <span class="thread-card-snippet">${escapeHtml(m.snippet || "")}</span>
             </div>
-            <div class="thread-card-date">${dateStr}</div>
+            <div class="thread-card-date">${escapeHtml(dateStr)}</div>
           </div>
           <div class="thread-card-body">
             <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">
-              <span>from: <strong>${m.from}</strong> (${prof.role}) &lt;${m.from}@amq&gt;</span> •
-              <span>to: ${toStr}</span> •
-              <span>date: ${dateStr}</span>
+              <span>from: <strong>${escapeHtml(m.from || "")}</strong> (${escapeHtml(prof.role || "")}) &lt;${escapeHtml(m.from || "")}@amq&gt;</span> •
+              <span>to: ${escapeHtml(toStr)}</span> •
+              <span>date: ${escapeHtml(dateStr)}</span>
             </div>
             <div class="md-content">${highlightedBody}</div>
             ${attachmentsHtml}
@@ -232,19 +232,19 @@ export function openSingleMessage(msg, deps) {
   const sourceToolsHtml = renderMessageSourceTools(msg);
 
   threadMessagesListEl.innerHTML = `
-      <div class="thread-card expanded" data-msg-id="${msg.id}" data-msg-from="${msg.from}">
+      <div class="thread-card expanded" data-msg-id="${escapeHtml(msg.id || "")}" data-msg-from="${escapeHtml(msg.from || "")}">
         <div class="thread-card-header">
           <div class="thread-card-header-left">
-            <div class="thread-card-avatar" style="background:${prof.color};color:#fff;">${prof.emoji}</div>
-            <strong class="thread-card-author">${prof.name}</strong>
+            <div class="thread-card-avatar" style="background:${escapeHtml(prof.color || "#1a73e8")};color:#fff;">${escapeHtml(prof.emoji || "?")}</div>
+            <strong class="thread-card-author">${escapeHtml(prof.name || msg.from || "")}</strong>
           </div>
-          <div class="thread-card-date">${dateStr}</div>
+          <div class="thread-card-date">${escapeHtml(dateStr)}</div>
         </div>
         <div class="thread-card-body">
           <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">
-            <span>from: <strong>${msg.from}</strong> (${prof.role}) &lt;${msg.from}@amq&gt;</span> •
-            <span>to: ${toStr}</span> •
-            <span>date: ${dateStr}</span>
+            <span>from: <strong>${escapeHtml(msg.from || "")}</strong> (${escapeHtml(prof.role || "")}) &lt;${escapeHtml(msg.from || "")}@amq&gt;</span> •
+            <span>to: ${escapeHtml(toStr)}</span> •
+            <span>date: ${escapeHtml(dateStr)}</span>
           </div>
           <div class="md-content">${highlightedBody}</div>
           ${attachmentsHtml}

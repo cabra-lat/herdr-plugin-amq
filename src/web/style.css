@@ -4365,40 +4365,7 @@ mark.search-highlight {
   .pagination-controls { gap: 6px; }
   .pagination-controls .icon-btn-small { min-width: 36px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; }
 
-  .mail-row {
-    display: grid;
-    grid-template-columns: 56px minmax(0, 1fr) auto;
-    grid-template-areas:
-      "star sender date"
-      "star subject subject";
-    align-items: center;
-    gap: 4px 8px;
-  }
 
-  .mail-row-actions {
-    grid-area: star;
-    grid-row: 1 / span 2;
-    margin: 0;
-  }
-
-  .mail-sender {
-    grid-area: sender;
-    width: auto;
-    max-width: none;
-  }
-
-  .mail-date {
-    grid-area: date;
-    width: auto;
-    margin: 0;
-  }
-
-  .mail-subject-wrap {
-    grid-area: subject;
-    width: auto;
-    margin: 0;
-    padding: 0;
-  }
 
   /* Full-width sheet modal on tiny screens — bottom sheet style */
   .modal-backdrop {
