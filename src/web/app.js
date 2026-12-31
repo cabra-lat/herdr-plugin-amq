@@ -1100,77 +1100,31 @@ import { createInitialState } from './state.js?v=1';
     const activeToken = isTrailingSpace ? "" : (parts[parts.length - 1] || "").toLowerCase();
 
     const currentPersona = getActiveSender();
-    const personaObj = Array.isArray(state.agents) ? state.agents.find((x) => x.handle === currentPersona) : null;
-    const personaTitle = personaObj?.profile?.name || currentPersona;
-    const personaAvatar = personaObj?.profile?.emoji || "👤";
 
-    // Standard filter operators
-    const baseItems = [
-      { token: "from:me", icon: personaAvatar, desc: `Sent by me (${personaTitle})` },
-      { token: "to:me", icon: "📥", desc: `Received by me (${personaTitle})` },
-      { token: "is:unread", icon: "📬", desc: "Unread transmissions" },
-      { token: "is:starred", icon: "⭐", desc: "Starred transmissions" },
-      { token: "is:read", icon: "✉️", desc: "Read transmissions" },
-      { token: "has:attachment", icon: "📎", desc: "Transmissions with attachments" },
-      { token: "has:image", icon: "🖼️", desc: "Transmissions with images" },
-    ];
-
-    // Dynamic agent filters derived from state.agents (never hardcoded)
-    const agentItems = [];
-    if (Array.isArray(state.agents)) {
-      for (const agent of state.agents) {
-        const handle = agent.name;
-        const title = agent.title || "Agent";
-        const avatar = agent.avatar || "🤖";
-        agentItems.push({
-          token: `from:${handle}`,
-          icon: avatar,
-          desc: `Transmissions sent by ${handle} (${title})`,
+  function setupMobileLayout() {
+    if (toggleSidebarBtn && sidebarBackdrop) {
+      toggleSidebarBtn.addEventListener("click", () => {
+        document.body.classList.toggle("sidebar-open");
+        sidebarBackdrop.classList.toggle("hidden", !document.body.classList.contains("sidebar-open"));
+      });
+      sidebarBackdrop.addEventListener("click", () => {
+        document.body.classList.remove("sidebar-open");
+        sidebarBackdrop.classList.add("hidden");
+      });
+      document.querySelectorAll(".folder-list .nav-item, .sidebar-views-nav .view-tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (window.innerWidth <= 768) {
+            document.body.classList.remove("sidebar-open");
+            sidebarBackdrop.classList.add("hidden");
+          }
         });
-        agentItems.push({
-          token: `to:${handle}`,
-          icon: "📨",
-          desc: `Transmissions addressed to ${handle}`,
-        });
-      }
+      });
     }
-
-    const allCandidates = [...baseItems, ...agentItems];
-
-    // Exclude tokens that are already completely typed into the search bar
-    const available = allCandidates.filter((item) => {
-      const lower = item.token.toLowerCase();
-      if (lower === activeToken) return false;
-      if (existingTokens.has(lower) && activeToken !== lower) return false;
-      return true;
-    });
-
-    if (!activeToken) {
-      // When input is blank or after a space, show quick filter suggestions
-      return available.slice(0, 10);
-    }
-
-    // Score and filter by active typing token
-    const scored = [];
-    for (const item of available) {
-      const lowerTok = item.token.toLowerCase();
-      const lowerDesc = item.desc.toLowerCase();
-
-      if (lowerTok.startsWith(activeToken)) {
-        scored.push({ item, score: 100 });
-      } else if (lowerTok.includes(activeToken)) {
-        scored.push({ item, score: 70 });
-      } else if (lowerDesc.includes(activeToken)) {
-        scored.push({ item, score: 40 });
-      }
-    }
-
-    scored.sort((a, b) => b.score - a.score);
-    return scored.map((s) => s.item).slice(0, 10);
   }
 
-  const searchController = wireSearch({ state, searchInputEl, searchAutocompleteDropdownEl, searchBarEl, searchSuggestionsListEl, getSearchSuggestions, escapeHtml, updateSearchState, fetchData, headerSearchContainer });
-  const { renderSuggestions, hideSearchSuggestions, updateSuggestionSelection, applySuggestion } = searchController;
+  function setupPullToRefresh() {
+    // no-op placeholder (kept for boot compatibility)
+  }
 
   setupPagination();
   setupContextMenu();
@@ -1179,4 +1133,3 @@ import { createInitialState } from './state.js?v=1';
   setupMobileLayout();
   setupPullToRefresh();
 })();
-
