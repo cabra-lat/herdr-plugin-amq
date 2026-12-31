@@ -1415,6 +1415,26 @@ import { createInitialState } from './state.js?v=1';
     fetchData();
   });
 
+  function switchView(view) {
+    state.currentView = view;
+    const showMail = view === 'mail';
+    const showBoard = view === 'board';
+    const showPanes = view === 'panes';
+    const showMetrics = view === 'metrics';
+    contentSplitterEl?.classList.toggle('hidden', !showMail);
+    document.querySelector('.mail-toolbar')?.classList.toggle('hidden', !showMail);
+    boardViewSection?.classList.toggle('hidden', !showBoard);
+    panesViewSection?.classList.toggle('hidden', !showPanes);
+    metricsViewSection?.classList.toggle('hidden', !showMetrics);
+    navViewMail?.classList.toggle('active', showMail);
+    navViewBoard?.classList.toggle('active', showBoard);
+    navViewPanes?.classList.toggle('active', showPanes);
+    navViewMetrics?.classList.toggle('active', showMetrics);
+    if (showPanes) renderPaneCards();
+    if (showBoard) { renderBoard(); renderCoordinatorMetrics(); }
+    if (showMail) renderList();
+  }
+
   // Toggle bridge daemon
   bridgeStatusPill.addEventListener("click", async () => {
     try {
@@ -1697,8 +1717,20 @@ import { createInitialState } from './state.js?v=1';
     requestAnimationFrame(fitVisiblePaneOutputs);
   }
 
+  async function fetchBoard() {
+    return fetchBoardView({ state, agentActivityDialog, renderAgentActivity, renderCoordinatorMetrics, renderPaneCards, renderBoard, renderTaskOwnerTip, boardTotalCountEl, taskModalBackdrop, boardStore });
+  }
+
   function renderBoard() {
     return renderBoardView({ state, t, escapeHtml, statTotalEl, statProgressEl, statBlockedEl, statDoneEl, colCountBacklog, colCountInProgress, colCountBlocked, colCountDone, boardAgentFilterBar, cardsBacklogEl, cardsInProgressEl, cardsBlockedEl, cardsDoneEl, fetchBoard, moveTaskCard, deleteTaskCard, openTaskSheet });
+  }
+
+  function switchSheetTab(tabName) {
+    if (!taskSheetDrawer) return;
+    taskSheetDrawer.setAttribute('data-tab', tabName);
+    if (sheetTabsBar) sheetTabsBar.querySelectorAll('.sheet-tab-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === tabName));
+    const sheetDescBackBtn = document.getElementById('sheet-desc-back-btn');
+    if (sheetDescBackBtn) sheetDescBackBtn.style.display = tabName === 'desc' ? 'inline-flex' : 'none';
   }
 
   async function moveTaskCard(taskId, targetCol) {
