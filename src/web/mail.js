@@ -779,3 +779,10 @@ export function wireSearch(deps) {
   });
   return { hideSearchSuggestions, renderSuggestions };
 }
+
+export function updateSearchState(deps) {
+  const { searchInputEl, headerSearchContainer, clearSearchBtn } = deps;
+  const val = searchInputEl.value.trim();
+  if (val.length > 0) { headerSearchContainer.classList.add("has-query"); clearSearchBtn.classList.remove("hidden"); }
+  else { headerSearchContainer.classList.remove("has-query"); clearSearchBtn.classList.add("hidden"); }
+}

@@ -1041,16 +1041,7 @@ import { createInitialState } from './state.js?v=1';
   function wireMessageSourceTools(container) { return wireMessageSourceToolsView(container, { t, getActiveSender }); }
   function renderAttachmentsSection(attachments) { return renderAttachmentsSectionView(attachments); }
 
-  function updateSearchState() {
-    const val = searchInputEl.value.trim();
-    if (val.length > 0) {
-      headerSearchContainer.classList.add("has-query");
-      clearSearchBtn.classList.remove("hidden");
-    } else {
-      headerSearchContainer.classList.remove("has-query");
-      clearSearchBtn.classList.add("hidden");
-    }
-  }
+  function updateSearchState() { return updateSearchStateView({ searchInputEl, headerSearchContainer, clearSearchBtn }); }
 
   function getSearchSuggestions(inputVal) { return getSearchSuggestionsView(inputVal, { state, getActiveSender }); }
 
