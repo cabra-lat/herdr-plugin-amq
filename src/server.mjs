@@ -1508,38 +1508,39 @@ export function startWebServer({
 
     // ─── Static Files ────────────────────────────────────────────────────────
 
-    let filePath;
-    if (pathname === "/" || pathname === "/index.html") {
-      filePath = path.join(WEB_ROOT, "index.html");
-    } else if (pathname === "/style.css") {
-      filePath = path.join(WEB_ROOT, "style.css");
-    } else if (pathname === "/app.js") {
-      filePath = path.join(WEB_ROOT, "app.js");
-    } else if (pathname === "/i18n.js") {
-      filePath = path.join(WEB_ROOT, "i18n.js");
+    let rel = pathname === "/" ? "/index.html" : pathname;
+    // prevent traversal; only serve files under WEB_ROOT
+    const safe = path.normalize(rel).replace(/^([\/])+/, "");
+    let filePath = path.join(WEB_ROOT, safe);
+    const root = path.resolve(WEB_ROOT);
+    const resolved = path.resolve(filePath);
+    if (!resolved.startsWith(root + path.sep) && resolved !== root) {
+      res.writeHead(403, { "Content-Type": "text/plain" });
+      res.end("Forbidden");
+      return;
+    }
+    if (fs.existsSync(resolved) && fs.statSync(resolved).isDirectory()) {
+      filePath = path.join(resolved, "index.html");
+    } else {
+      filePath = resolved;
+    }
+
+    if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
+      const ext = path.extname(filePath).toLowerCase();
+      const mime =
+        ext === ".html" ? "text/html; charset=utf-8" :
+        ext === ".css" ? "text/css; charset=utf-8" :
+        ext === ".js" || ext === ".mjs" ? "application/javascript; charset=utf-8" :
+        ext === ".json" ? "application/json; charset=utf-8" :
+        ext === ".svg" ? "image/svg+xml" :
+        ext === ".png" ? "image/png" :
+        ext === ".ico" ? "image/x-icon" :
+        "application/octet-stream";
+      res.writeHead(200, { "Content-Type": mime, "Cache-Control": "no-store, max-age=0" });
+      fs.createReadStream(filePath).pipe(res);
     } else {
       res.writeHead(404, { "Content-Type": "text/plain" });
       res.end("Not Found");
-      return;
-    }
-
-    if (fs.existsSync(filePath)) {
-      const ext = path.extname(filePath);
-      const mime =
-        ext === ".html"
-          ? "text/html; charset=utf-8"
-          : ext === ".css"
-          ? "text/css; charset=utf-8"
-          : "application/javascript; charset=utf-8";
-
-    res.writeHead(200, {
-      "Content-Type": mime,
-      "Cache-Control": "no-store, max-age=0",
-    });
-    fs.createReadStream(filePath).pipe(res);
-    } else {
-      res.writeHead(404, { "Content-Type": "text/plain" });
-      res.end("File not found");
     }
   };
 
