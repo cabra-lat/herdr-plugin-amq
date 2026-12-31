@@ -298,3 +298,12 @@ export function formatHistoryWindow(history, t, fmtDuration) {
   }
   return `${samples}/${retention.total ?? samples} (${dur})`;
 }
+
+export function showToast(msg) {
+  const toast = document.createElement("div");
+  toast.className = "agmail-toast";
+  toast.textContent = msg;
+  toast.style.cssText = "position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#202124;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,0.25);z-index:100000;transition:opacity 0.25s ease;";
+  document.body.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = "0"; setTimeout(() => toast.remove(), 260); }, 2500);
+}
