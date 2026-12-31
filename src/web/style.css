@@ -4356,7 +4356,7 @@ mark.search-highlight {
 
   .mail-row {
     display: grid;
-    grid-template-columns: 28px minmax(0, 1fr) auto;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
     grid-template-areas:
       "star sender date"
       "star subject subject";
