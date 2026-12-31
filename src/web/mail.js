@@ -482,26 +482,23 @@ export function renderAttachmentsSection(attachments) {
     return html;
   }
 
-  // ─── Toolbar View Mode Toggle ───────────────────────────────────────────────
 
-  viewModeThreadsBtn.addEventListener("click", () => {
+export function wireMailToolbar(deps) {
+  const { viewModeThreadsBtn, viewModeFlatBtn, state, fetchData, hideMessageDetail, switchView, renderList } = deps;
+  viewModeThreadsBtn?.addEventListener("click", () => {
     viewModeThreadsBtn.classList.add("active");
     viewModeFlatBtn.classList.remove("active");
     state.viewMode = "threads";
     state.page = 1;
     fetchData();
   });
-
-  viewModeFlatBtn.addEventListener("click", () => {
+  viewModeFlatBtn?.addEventListener("click", () => {
     viewModeFlatBtn.classList.add("active");
     viewModeThreadsBtn.classList.remove("active");
     state.viewMode = "flat";
     state.page = 1;
     fetchData();
   });
-
-  // ─── Folders & Categories ───────────────────────────────────────────────────
-
   document.querySelectorAll(".folder-list .nav-item").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".folder-list .nav-item").forEach((b) => b.classList.remove("active"));
@@ -509,14 +506,9 @@ export function renderAttachmentsSection(attachments) {
       state.activeFolder = btn.dataset.folder;
       state.page = 1;
       if (state.detailOpen) hideMessageDetail();
-      if (state.currentView !== "mail") {
-        switchView("mail");
-      } else {
-        fetchData();
-      }
+      if (state.currentView !== "mail") { switchView("mail"); } else { fetchData(); }
     });
   });
-
   document.querySelectorAll(".category-tab").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.querySelectorAll(".category-tab").forEach((b) => b.classList.remove("active"));
@@ -524,19 +516,10 @@ export function renderAttachmentsSection(attachments) {
       state.activeCategory = btn.dataset.category;
       state.page = 1;
       if (state.detailOpen) hideMessageDetail();
-      if (state.currentView !== "mail") {
-        switchView("mail");
-      } else {
-        renderList();
-      }
+      if (state.currentView !== "mail") { switchView("mail"); } else { renderList(); }
     });
   });
-
-  // ─── Search & Google-style Autocomplete Dropdown ───────────────────────────
-
-  let selectedSuggestionIndex = -1;
-  let currentSuggestions = [];
-
+}
 
 export function wireComposeSend(deps) {
   const { openComposeBtn, closeComposeBtn, composeFormEl, composeFromEl, composeToEl, composeSubjectEl, composeThreadEl, composeBodyEl, composeTemplateEl, composeModalEl, getActiveSender, fetchData, state } = deps;
