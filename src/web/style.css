@@ -711,14 +711,22 @@ body.sidebar-collapsed .app-sidebar {
   padding: 8px 10px;
   border-bottom: 1px solid var(--border, #dadce0);
   background: var(--bg-surface, #fff);
+  min-width: 0;
 }
 .pane-card-name {
   font-size: 13px;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .pane-card-time {
   margin-left: auto;
   font-size: 11px;
   color: var(--text-secondary);
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 .pane-card-header .presence-status-pill { flex: 0 0 auto; white-space: nowrap; }
 .pane-card-output {
@@ -4626,6 +4634,8 @@ mark.search-highlight {
   color: var(--text-secondary);
   font-size: 11.5px;
   line-height: 1.45;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .pane-card-sub strong {
@@ -5400,3 +5410,5 @@ html[data-theme="dark"] .loading-bar::after { background: var(--primary-blue, #8
   .thread-card-header-left { min-width: 0; width: 100%; }
   .thread-card-date { margin-left: auto; }
 }
+
+@media (max-width: 540px) { .sheet-dispatch-row { grid-template-columns: 1fr; } }
