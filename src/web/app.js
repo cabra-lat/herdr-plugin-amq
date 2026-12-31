@@ -1,7 +1,7 @@
 import { paneCardInnerHTML, wirePaneCard, renderPaneChat } from './panes.js?v=1';
 import { renderBoard as renderBoardView, moveTaskCard as moveTaskCardView, deleteTaskCard as deleteTaskCardView, closeTaskSheet as closeTaskSheetView, renderSheetTransmissions as renderSheetTransmissionsView, openTaskSheet as openTaskSheetView, fetchBoard as fetchBoardView, setupKanbanBoard } from './board.js?v=1';
 import { renderCoordinatorMetrics as renderCoordinatorMetricsView, wireMetricsHandlers } from './metrics.js?v=1';
-import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView, markMessageRead as markMessageReadView, markThreadRead as markThreadReadView, openThread as openThreadView, openSingleMessage as openSingleMessageView, renderFlatList as renderFlatListView, getContextualSmartReplies as getContextualSmartRepliesView, renderMessageSourceTools as renderMessageSourceToolsView, wireMessageSourceTools as wireMessageSourceToolsView, renderAttachmentsSection as renderAttachmentsSectionView, wireComposeSend, wireQuickReply, wireMailToolbar } from './mail.js?v=1';
+import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView, markMessageRead as markMessageReadView, markThreadRead as markThreadReadView, openThread as openThreadView, openSingleMessage as openSingleMessageView, renderFlatList as renderFlatListView, getContextualSmartReplies as getContextualSmartRepliesView, renderMessageSourceTools as renderMessageSourceToolsView, wireMessageSourceTools as wireMessageSourceToolsView, renderAttachmentsSection as renderAttachmentsSectionView, wireComposeSend, wireQuickReply, wireMailToolbar, renderList as renderListMailView } from './mail.js?v=1';
 import { escapeHtml, formatMetricDuration, renderMarkdown, formatTimestamp, levenshtein, highlightTerms, formatHistoryWindow as formatHistoryWindowUtil } from './util.js?v=1';
 import { getJSON, postJSON } from './api.js?v=1';
 import { createStore } from './store.js?v=1';
@@ -16,6 +16,7 @@ import { wireGlobals } from './ui.js?v=1';
   const applyTranslations = i18n?.applyTranslations || (() => {});
   const panesStore = createStore({ panes: [], focus: null, lines: 40 });
   async function fetchBriefs() { /* TODO */ }
+  async function fetchCoordinatorDoorbellSettings() { /* TODO */ }
   function attachTemplate() { /* TODO */ }
   const statusWarningEl = document.getElementById('status-warning');
   const registerAgentBtn = document.getElementById('register-agent-btn');
@@ -1096,7 +1097,7 @@ import { wireGlobals } from './ui.js?v=1';
 
   // ─── Mail List & Thread Rendering ──────────────────────────────────────────
 
-  function renderList() { return renderListView({ state, t, escapeHtml, mailListEl, pageInfoEl, prevPageBtn, nextPageBtn, filterInfoEl, getActiveSender, renderThreadList, renderFlatList }); }
+  function renderList() { return renderListMailView({ state, t, escapeHtml, mailListEl, pageInfoEl, prevPageBtn, nextPageBtn, filterInfoEl, getActiveSender, renderThreadList, renderFlatList }); }
 
   function renderThreadList(threads) {
     return renderThreadListView(threads, { state, formatTimestamp, highlightTerms, mailListEl, openThread, attachStarListeners, renderList });
@@ -1680,7 +1681,7 @@ import { wireGlobals } from './ui.js?v=1';
     const existingKeys = [...panesGridEl.querySelectorAll('[data-pane-handle]')].map(el => el.dataset.paneHandle).join('|');
     if (keys !== existingKeys) {
       panesGridEl.innerHTML = list.map((p) => `<article class="pane-card" data-pane-handle="${escapeHtml(p.handle)}">${paneCardInnerHTML(p, paneDeps())}</article>`).join("");
-      panesGridEl.querySelectorAll('.pane-card').forEach(wirePaneCard);
+      panesGridEl.querySelectorAll('.pane-card').forEach((card) => wirePaneCard(card, paneDeps()));
     } else {
       // in-place update (no full rebuild)
       list.forEach((p) => {

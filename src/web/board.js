@@ -225,6 +225,7 @@ export async function deleteTaskCard(taskId, deps) {
   } catch (err) {
     alert("Delete failed: " + err.message);
   }
+  } catch (err) { console.warn('[board] setupKanbanBoard partial init failed:', err); }
 }
 
 export function closeTaskSheet(deps) {
@@ -321,9 +322,10 @@ export async function renderSheetTransmissions(task, deps) {
 }
 
 export function openTaskSheet(taskId, deps) {
-  const { state, t, escapeHtml, renderTaskOwnerTip, renderSheetTransmissions, taskSheetBackdrop, taskSheetDrawer, sheetTabsBar, sheetStageButtons, sheetTaskIdPill, sheetTaskTitle, sheetTaskDesc, sheetTaskOwnerBadge, sheetTaskCreated, sheetTaskUpdated, sheetDescExpandText, sheetDescExpandIcon, sheetDispatchFrom, sheetDispatchTo, sheetDispatchBody, getActiveSender, switchSheetTab } = deps;
+  const { state, t, escapeHtml, renderTaskOwnerTip, renderSheetTransmissions, taskSheetBackdrop, taskSheetDrawer, sheetTabsBar, sheetStageButtons, sheetTaskIdPill, sheetTaskTitle, sheetTaskDesc, sheetTaskOwnerBadge, sheetTaskCreated, sheetTaskUpdated, sheetDescExpandText, sheetDescExpandIcon, sheetDispatchFrom, sheetDispatchTo, sheetDispatchBody, getActiveSender, switchSheetTab, findTaskById, renderMarkdown, sheetTaskId, sheetTaskSource, sheetOwnerSelect, sheetOwnerAvatar, sheetThreadId, sheetDispatchThreadPreview } = deps;
+  try {
     if (!taskId) return;
-    const foundTask = findTaskById(taskId);
+    const foundTask = (typeof findTaskById === 'function' ? findTaskById(taskId) : (state.board?.columns?.[taskId] || null)) || Object.values(state.board?.columns || {}).flat().find(t => t.id === taskId) || null;
     if (!foundTask) return;
 
     state.selectedTaskId = taskId;
@@ -423,14 +425,16 @@ export function openTaskSheet(taskId, deps) {
     if (sheetDispatchBody) sheetDispatchBody.value = "";
 
     // Reset view tab to integrated view
-    switchSheetTab("all");
+    if (typeof switchSheetTab === 'function') switchSheetTab("all");
 
     // Render linked transmissions
-    renderSheetTransmissions(foundTask);
+    if (typeof renderSheetTransmissions === 'function') { try { renderSheetTransmissions(foundTask); } catch(e) { console.warn(e); } }
+
 
     // Show drawer
     taskSheetBackdrop?.classList.remove("hidden");
     taskSheetDrawer?.classList.remove("hidden");
+  } catch (err) { console.warn('[board] openTaskSheet failed:', err); }
   }
 
   function switchSheetTab(tabName) {
@@ -480,6 +484,24 @@ export async function fetchBoard(deps) {
 
 export function setupKanbanBoard(deps) {
   const { state, navViewMail, navViewBoard, navViewPanes, navViewMetrics, openPanesFocus, switchView, refreshBoardBtn, boardAgentFilter, boardSearch, createTaskBtn, taskModalBackdrop, closeTaskModalBtn, cancelTaskBtn, taskForm, sheetDispatchBtn, getActiveSender, showToast, fetchBoard, findTaskById, renderSheetTransmissions, renderTaskOwnerTip, taskOwnerSelect, closeTaskSheet, taskSheetBackdrop, closeSheetBtn, sheetStageButtons, sheetWideBtn, taskSheetDrawer, sheetWideIcon, sheetWideText, sheetDescExpandBtn, sheetTaskDesc, sheetDescExpandIcon, sheetDescExpandText, sheetTabsBar, switchSheetTab, refreshPanesBtn, fetchPanes, panesLinesSelect, panesStore, clearPanesFocusBtn, boardSearchInput, renderBoard } = deps;
+  try {
+  const openNewTaskBtn = createTaskBtn;
+  const newTaskForm = taskForm;
+  const closeTaskSheetBtn = closeSheetBtn;
+  const sheetBackBtn = document.getElementById('sheet-back-btn');
+  const sheetDescBackBtn = document.getElementById('sheet-desc-back-btn');
+  const sheetCopyIdBtn = document.getElementById('sheet-copy-id-btn');
+  const sheetRefreshThreadBtn = document.getElementById('sheet-refresh-thread-btn');
+  const sheetOwnerSelect = document.getElementById('sheet-owner-select');
+  const sheetDispatchChips = document.getElementById('sheet-dispatch-chips');
+  const sheetDispatchBody = document.getElementById('sheet-dispatch-body');
+  const sheetDispatchFrom = document.getElementById('sheet-dispatch-from');
+  const sheetDispatchTo = document.getElementById('sheet-dispatch-to');
+  const sheetDispatchSendBtn = document.getElementById('sheet-dispatch-send-btn');
+  const openNewTaskModal = deps.openNewTaskModal || (() => taskModalBackdrop?.classList.remove('hidden'));
+  const closeNewTaskModal = deps.closeNewTaskModal || (() => taskModalBackdrop?.classList.add('hidden'));
+  const submitNewTask = deps.submitNewTask || ((e) => { e?.preventDefault?.(); });
+  const fetchData = deps.fetchData || (() => {});
     // Navigation view switching
     navViewMail?.addEventListener("click", () => switchView("mail"));
     navViewBoard?.addEventListener("click", () => switchView("board"));
