@@ -287,3 +287,14 @@ export function highlightTerms(htmlText, query) {
 
 
 
+
+export function formatHistoryWindow(history, t, fmtDuration) {
+  const samples = history?.samples?.length ?? 0;
+  const retention = history?.retention || {};
+  if (retention.mode !== "window" || !retention.droppedOld) return String(samples);
+  const dur = typeof fmtDuration === 'function' ? fmtDuration(retention.windowMs) : String(retention.windowMs || '');
+  if (typeof t === "function") {
+    return t("metrics.historyWindowed").replace("{shown}", String(samples)).replace("{total}", String(retention.total ?? samples)).replace("{window}", dur);
+  }
+  return `${samples}/${retention.total ?? samples} (${dur})`;
+}
