@@ -640,31 +640,34 @@ import { wireGlobals } from './ui.js?v=1';
       let buf = "";
       state.items = [];
       let first = true;
+      const processLine = (line) => {
+        if (!line.trim()) return;
+        let msg; try { msg = JSON.parse(line); } catch { return; }
+        if (msg.type === "meta") {
+          state.total = msg.total || 0;
+          state.page = msg.page || 1;
+          state.totalPages = msg.totalPages || 1;
+          setMailLoadingStage(`Loading… 0/${state.total}`);
+        } else if (msg.type === "item") {
+          state.items.push(msg.item);
+          if (first || state.items.length % 10 === 0) {
+            setMailLoadingStage(`Loading… ${state.items.length}/${state.total}`);
+            try { renderList(); } catch (e) { console.warn('[mail] renderList failed', e); }
+            first = false;
+          }
+        } else if (msg.type === "done") {
+          setMailLoadingStage(`Loading… rendering ${state.items.length} items`);
+        }
+      };
       while (true) {
         const { value, done } = await reader.read();
-        if (done) break;
-        buf += decoder.decode(value, { stream: true });
-        const lines = buf.split("\n");
-        buf = lines.pop() || "";
-        for (const line of lines) {
-          if (!line.trim()) continue;
-          const msg = JSON.parse(line);
-          if (msg.type === "meta") {
-            state.total = msg.total || 0;
-            state.page = msg.page || 1;
-            state.totalPages = msg.totalPages || 1;
-            setMailLoadingStage(`Loading… 0/${state.total}`);
-          } else if (msg.type === "item") {
-            state.items.push(msg.item);
-            if (first || state.items.length % 10 === 0) {
-              setMailLoadingStage(`Loading… ${state.items.length}/${state.total}`);
-              renderList();
-              first = false;
-            }
-          } else if (msg.type === "done") {
-            setMailLoadingStage(`Loading… rendering ${state.items.length} items`);
-          }
+        if (value) {
+          buf += decoder.decode(value, { stream: !done });
+          const lines = buf.split("\n");
+          buf = lines.pop() || "";
+          for (const line of lines) processLine(line);
         }
+        if (done) { if (buf.trim()) processLine(buf); break; }
       }
       state.mailError = null;
       renderList();
@@ -1106,7 +1109,14 @@ import { wireGlobals } from './ui.js?v=1';
 
   // ─── Mail List & Thread Rendering ──────────────────────────────────────────
 
-  function renderList() { return renderListMailView({ state, t, escapeHtml, mailListEl, pageInfoEl, prevPageBtn, nextPageBtn, filterInfoEl, getActiveSender, renderThreadList, renderFlatList }); }
+  function renderList() {
+    try {
+      return renderListMailView({ state, t, escapeHtml, mailListEl, pageInfoEl, prevPageBtn, nextPageBtn, filterInfoEl, getActiveSender, renderThreadList, renderFlatList });
+    } catch (e) {
+      console.error('[mail] renderList failed', e);
+      if (mailListEl) mailListEl.innerHTML = '<div class="loading-state">Render error: ' + escapeHtml(e.message || String(e)) + '</div>';
+    }
+  }
 
   function renderThreadList(threads) {
     return renderThreadListView(threads, { state, formatTimestamp, highlightTerms, mailListEl, openThread, attachStarListeners, renderList });
