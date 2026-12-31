@@ -1036,6 +1036,8 @@ body.sidebar-collapsed .app-sidebar {
   display: flex;
   align-items: center;
   gap: 4px;
+  flex: 0 0 auto;
+  min-width: max-content;
 }
 
 .tag-badge {
@@ -4052,12 +4054,16 @@ mark.search-highlight {
   /* Compose modal responsive */
   .compose-modal {
     width: 100% !important;
-    height: 100% !important;
+    height: 100dvh !important;
     max-width: 100% !important;
-    max-height: 100% !important;
+    max-height: 100dvh !important;
+    top: 0 !important;
+    left: 0 !important;
     right: 0 !important;
     bottom: 0 !important;
     border-radius: 0 !important;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   /* Agent modal responsive — both normal and wide variant */
@@ -5208,8 +5214,8 @@ html[data-theme="dark"] ::placeholder {
   .star-btn {
     min-width: 40px;
     min-height: 40px;
-    padding: 12px;
-    margin: -12px;
+    padding: 8px;
+    margin: 0;
   }
 }
 
