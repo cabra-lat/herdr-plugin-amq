@@ -5360,3 +5360,23 @@ html[data-theme="dark"] .loading-bar::after { background: var(--primary-blue, #8
 #agmail-crash { pointer-events: none; }
 #agmail-crash[style*="display:block"], #agmail-crash[style*="display: block"] { pointer-events: auto; }
 .loading-bar, .loading-bar-label { pointer-events: none; }
+
+/* mobile hardening */
+@media (max-width: 768px) {
+  .app-header { flex-wrap: wrap; height: auto; min-height: 56px; padding: 8px 10px; gap: 8px; }
+  .header-left { flex: 1 1 auto; min-width: 0; }
+  .header-center { order: 3; width: 100%; max-width: none; padding: 0; }
+  .header-right { flex: 0 0 auto; gap: 6px; }
+  .brand-name { display: none; }
+  .search-shortcut { display: none; }
+  .mail-toolbar { flex-wrap: wrap; height: auto; gap: 8px; padding: 8px; }
+  .toolbar-left, .toolbar-right { flex-wrap: wrap; gap: 6px; }
+  .content-splitter { flex-direction: column !important; }
+  .mail-list-container, #mail-list-view { width: 100% !important; min-width: 0 !important; max-width: none !important; border-right: none !important; border-bottom: 1px solid var(--border-color); max-height: 45vh; }
+  .mail-detail-container, #mail-detail-view { width: 100% !important; min-width: 0 !important; }
+  .detail-header { flex-wrap: wrap; gap: 8px; }
+  .detail-title { font-size: 18px; line-height: 1.3; }
+  .thread-card { margin: 8px; }
+  .message-body { overflow-wrap: anywhere; word-break: break-word; }
+  .compose-modal { width: calc(100vw - 16px); max-width: none; margin: 8px; }
+}
