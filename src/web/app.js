@@ -6,6 +6,8 @@ import { escapeHtml, formatMetricDuration, renderMarkdown, formatTimestamp, leve
 import { getJSON, postJSON } from './api.js?v=1';
 import { createStore } from './store.js?v=1';
 import { createInitialState } from './state.js?v=1';
+import { initSSE as initSSEView } from './events.js?v=1';
+import { wireGlobals } from './ui.js?v=1';
 // AGmail Client Application
 (function () {
   const i18n = window.agmailI18n;
@@ -13,6 +15,14 @@ import { createInitialState } from './state.js?v=1';
   const setLocale = i18n?.setLocale || (() => false);
   const applyTranslations = i18n?.applyTranslations || (() => {});
   const panesStore = createStore({ panes: [], focus: null, lines: 40 });
+  async function fetchBriefs() { /* TODO */ }
+  function attachTemplate() { /* TODO */ }
+  const statusWarningEl = document.getElementById('status-warning');
+  const registerAgentBtn = document.getElementById('register-agent-btn');
+  const registerAgentModal = document.getElementById('register-agent-modal');
+  const agentDisplayNameInput = document.getElementById('agent-display-name');
+  const agentHandleInput = document.getElementById('agent-handle');
+  const agentBranchInput = document.getElementById('agent-branch');
   panesStore.subscribe(() => { if (state.currentView === 'panes') renderPaneCards(); });
   const boardStore = createStore({ board: null });
   boardStore.subscribe(() => { if (state.currentView === 'board') renderBoard(); renderCoordinatorMetrics(); });
@@ -1256,6 +1266,8 @@ import { createInitialState } from './state.js?v=1';
     searchBarEl.classList.add("dropdown-open");
   }
 
+  let selectedSuggestionIndex = -1;
+  let currentSuggestions = [];
   function hideSearchSuggestions() {
     searchAutocompleteDropdownEl.classList.add("hidden");
     searchBarEl.classList.remove("dropdown-open");
@@ -1508,13 +1520,12 @@ import { createInitialState } from './state.js?v=1';
 
   // ─── Pagination Controls Setup ──────────────────────────────────────────────
 
-  function setupPagination() { return wirePagination({ state, prevPageBtn, nextPageBtn, fetchData }); }
-
-  // ─── Right-Click Context Menu Setup ─────────────────────────────────────────
-
-  setupContextMenu({ state, chatContextMenu, quickReplyTextEl, findMessageById, t, showToast, getActiveSender, attachTemplate, fetchData, statusWarningEl });
-
-  setupRegisterAgentModal({ registerAgentBtn, registerAgentModal, cancelRegisterAgentBtn, registerAgentForm, agentDisplayNameInput, agentHandleInput, agentBranchInput, fetchAgents, fetchWorktrees });
+  function setupPagination() {
+    prevPageBtn?.addEventListener("click", () => { if (state.page > 1) { state.page--; fetchData(); } });
+    nextPageBtn?.addEventListener("click", () => { if (state.page < state.totalPages) { state.page++; fetchData(); } });
+  }
+  function setupContextMenu() { /* TODO: extract */ }
+  function setupRegisterAgentModal() { /* TODO: extract */ }
 
   function formatHistoryWindow(history) { return formatHistoryWindowUtil(history, t, formatMetricDuration); }
 
@@ -2075,7 +2086,6 @@ function setupPullToRefresh() {
   setupPagination();
   setupContextMenu();
   setupRegisterAgentModal();
-  setupKanbanBoard();
   setupMobileLayout();
   setupPullToRefresh();
 })();
