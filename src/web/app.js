@@ -225,6 +225,7 @@ import { wireGlobals } from './ui.js?v=1';
   const refreshBoardBtn = document.getElementById("refresh-board-btn");
   const openNewTaskBtn = document.getElementById("open-new-task-btn");
   const boardAgentFilterBar = document.getElementById("board-agent-filter-bar");
+  const boardAgentFilter = document.getElementById("board-agent-filter");
   const createTaskBtn = document.getElementById("create-task-btn");
   const taskForm = document.getElementById("task-form");
   const sheetDispatchBtn = document.getElementById("sheet-dispatch-btn");
