@@ -1084,20 +1084,6 @@ import { createInitialState } from './state.js?v=1';
 
   function openSingleMessage(msg) { return openSingleMessageView(msg, mailDeps()); }
 
-  // Expand / collapse all cards in thread
-  let allExpanded = false;
-  expandCollapseBtn.addEventListener("click", () => {
-    allExpanded = !allExpanded;
-    threadMessagesListEl.querySelectorAll(".thread-card").forEach((card) => {
-      if (allExpanded) {
-        card.classList.remove("collapsed");
-        card.classList.add("expanded");
-      } else {
-        card.classList.add("collapsed");
-        card.classList.remove("expanded");
-      }
-    });
-  });
 
   // ─── Markdown Renderer ──────────────────────────────────────────────────────
 
