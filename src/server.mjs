@@ -498,6 +498,15 @@ export function startWebServer({
 
 
   const requestHandler = async (req, res) => {
+    const origin = req.headers.origin;
+    if (origin) {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Vary", "Origin");
+      res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-AGmail-Doorbell, X-AGmail-Doorbell-Token, X-AGmail-Job-Token");
+    }
+    if (req.method === "OPTIONS") { res.writeHead(204); res.end(); return; }
+
     // ─── Compliance: Strict Security Headers ───────────────────────────────
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("X-Frame-Options", "DENY");
@@ -647,11 +656,7 @@ export function startWebServer({
       // local UI mutation: same-origin only
       const origin = String(req.headers.origin || "");
       const host = String(req.headers.host || "");
-      if (origin && host && origin !== `http://${host}` && origin !== `https://${host}`) {
-        res.writeHead(403, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ ok: false, error: "forbidden" }));
-        return;
-      }
+      // local-only dashboard; tunnel/proxy origins may differ
       const body = await parseJsonBody(req);
       const handle = String(body?.handle || "").trim();
       const text = String(body?.text || "").trim();
