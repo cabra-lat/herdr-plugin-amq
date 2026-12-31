@@ -1925,7 +1925,7 @@ import { wireGlobals } from './ui.js?v=1';
 
   function closeTaskSheet() { return closeTaskSheetView({ state, taskSheetDrawer, taskSheetBackdrop, sheetWideIcon, sheetWideText }); }
 
-  setupKanbanBoard({ state, navViewMail, navViewBoard, navViewPanes, openPanesFocus, switchView, refreshBoardBtn, boardAgentFilter, boardSearch, createTaskBtn, taskModalBackdrop, closeTaskModalBtn, cancelTaskBtn, taskForm, sheetDispatchBtn, getActiveSender, showToast, fetchBoard, findTaskById, renderSheetTransmissions, renderTaskOwnerTip, taskOwnerSelect, closeTaskSheet, taskSheetBackdrop, closeSheetBtn, sheetStageButtons, sheetWideBtn, taskSheetDrawer, sheetWideIcon, sheetWideText, sheetDescExpandBtn, sheetTaskDesc, sheetDescExpandIcon, sheetDescExpandText, sheetTabsBar, switchSheetTab });
+  setupKanbanBoard({ state, navViewMail, navViewBoard, navViewPanes, navViewMetrics, openPanesFocus, switchView, refreshBoardBtn, boardAgentFilter, boardSearch, createTaskBtn, taskModalBackdrop, closeTaskModalBtn, cancelTaskBtn, taskForm, sheetDispatchBtn, getActiveSender, showToast, fetchBoard, findTaskById, renderSheetTransmissions, renderTaskOwnerTip, taskOwnerSelect, closeTaskSheet, taskSheetBackdrop, closeSheetBtn, sheetStageButtons, sheetWideBtn, taskSheetDrawer, sheetWideIcon, sheetWideText, sheetDescExpandBtn, sheetTaskDesc, sheetDescExpandIcon, sheetDescExpandText, sheetTabsBar, switchSheetTab, refreshPanesBtn: document.getElementById('refresh-panes-btn'), fetchPanes, panesLinesSelect: document.getElementById('panes-lines'), panesStore, clearPanesFocusBtn: document.getElementById('panes-clear-focus'), boardSearchInput, renderBoard });
 
 function setupMobileLayout() {
     if (toggleSidebarBtn && sidebarBackdrop) {

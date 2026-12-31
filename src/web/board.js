@@ -479,7 +479,7 @@ export async function fetchBoard(deps) {
 }
 
 export function setupKanbanBoard(deps) {
-  const { state, navViewMail, navViewBoard, navViewPanes, openPanesFocus, switchView, refreshBoardBtn, boardAgentFilter, boardSearch, createTaskBtn, taskModalBackdrop, closeTaskModalBtn, cancelTaskBtn, taskForm, sheetDispatchBtn, getActiveSender, showToast, fetchBoard, findTaskById, renderSheetTransmissions, renderTaskOwnerTip, taskOwnerSelect, closeTaskSheet, taskSheetBackdrop, closeSheetBtn, sheetStageButtons, sheetWideBtn, taskSheetDrawer, sheetWideIcon, sheetWideText, sheetDescExpandBtn, sheetTaskDesc, sheetDescExpandIcon, sheetDescExpandText, sheetTabsBar, switchSheetTab } = deps;
+  const { state, navViewMail, navViewBoard, navViewPanes, navViewMetrics, openPanesFocus, switchView, refreshBoardBtn, boardAgentFilter, boardSearch, createTaskBtn, taskModalBackdrop, closeTaskModalBtn, cancelTaskBtn, taskForm, sheetDispatchBtn, getActiveSender, showToast, fetchBoard, findTaskById, renderSheetTransmissions, renderTaskOwnerTip, taskOwnerSelect, closeTaskSheet, taskSheetBackdrop, closeSheetBtn, sheetStageButtons, sheetWideBtn, taskSheetDrawer, sheetWideIcon, sheetWideText, sheetDescExpandBtn, sheetTaskDesc, sheetDescExpandIcon, sheetDescExpandText, sheetTabsBar, switchSheetTab, refreshPanesBtn, fetchPanes, panesLinesSelect, panesStore, clearPanesFocusBtn, boardSearchInput, renderBoard } = deps;
     // Navigation view switching
     navViewMail?.addEventListener("click", () => switchView("mail"));
     navViewBoard?.addEventListener("click", () => switchView("board"));
@@ -494,7 +494,7 @@ export function setupKanbanBoard(deps) {
     clearPanesFocusBtn?.addEventListener("click", () => openPanesFocus(null));
 
     // Board search filter
-    boardSearchInput?.addEventListener("input", (e) => {
+    (boardSearchInput || boardSearch)?.addEventListener("input", (e) => {
       state.boardSearchQuery = e.target.value.trim();
       renderBoard();
     });
