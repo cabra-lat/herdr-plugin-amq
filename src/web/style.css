@@ -1719,6 +1719,10 @@ body.sidebar-collapsed .app-sidebar {
   font-size: 13.5px;
   color: var(--text-main);
   white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 0 1 auto;
 }
 
 .thread-card-snippet {
@@ -1728,6 +1732,7 @@ body.sidebar-collapsed .app-sidebar {
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: 1;
+  min-width: 0;
 }
 
 .thread-card-date {
@@ -4046,8 +4051,10 @@ mark.search-highlight {
   }
 
   .mail-subject-wrap {
-    width: calc(100% - 36px);
-    margin-left: 36px;
+    width: 100%;
+    margin-left: 0;
+    padding-left: 44px;
+    box-sizing: border-box;
     min-width: 0;
   }
 
@@ -4062,10 +4069,9 @@ mark.search-highlight {
     right: 0 !important;
     bottom: 0 !important;
     border-radius: 0 !important;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
+    overflow: hidden;
   }
-  .compose-form { flex: 1; min-height: 0; }
+  .compose-form { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .compose-textarea-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .compose-textarea-wrap textarea { flex: 1; min-height: 140px; resize: none; }
 
@@ -5382,7 +5388,7 @@ html[data-theme="dark"] .loading-bar::after { background: var(--primary-blue, #8
   .mail-toolbar { flex-wrap: wrap; height: auto; gap: 8px; padding: 8px; }
   .toolbar-left, .toolbar-right { flex-wrap: wrap; gap: 6px; }
   .md-content, .thread-card-body { overflow-wrap: anywhere; word-break: break-word; }
-  .detail-header { flex-wrap: wrap; gap: 8px; }
+  .detail-header-actions { flex-wrap: wrap; gap: 8px; }
   /* prevent iOS input focus auto-zoom */
   input, select, textarea, .quick-reply-box textarea, .sheet-dispatch-textarea, .pane-chat-input, .search-bar input { font-size: 16px !important; }
 }
