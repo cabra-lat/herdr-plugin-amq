@@ -2,7 +2,7 @@ import { paneCardInnerHTML, wirePaneCard, renderPaneChat } from './panes.js?v=1'
 import { renderBoard as renderBoardView, moveTaskCard as moveTaskCardView, deleteTaskCard as deleteTaskCardView, closeTaskSheet as closeTaskSheetView, renderSheetTransmissions as renderSheetTransmissionsView, openTaskSheet as openTaskSheetView, fetchBoard as fetchBoardView, setupKanbanBoard } from './board.js?v=1';
 import { renderCoordinatorMetrics as renderCoordinatorMetricsView, wireMetricsHandlers } from './metrics.js?v=1';
 import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView, markMessageRead as markMessageReadView, markThreadRead as markThreadReadView, openThread as openThreadView, openSingleMessage as openSingleMessageView, renderFlatList as renderFlatListView, getContextualSmartReplies as getContextualSmartRepliesView, renderMessageSourceTools as renderMessageSourceToolsView, wireMessageSourceTools as wireMessageSourceToolsView, renderAttachmentsSection as renderAttachmentsSectionView, wireComposeSend } from './mail.js?v=1';
-import { escapeHtml, formatMetricDuration, renderMarkdown, formatTimestamp, levenshtein, highlightTerms } from './util.js?v=1';
+import { escapeHtml, formatMetricDuration, renderMarkdown, formatTimestamp, levenshtein, highlightTerms, formatHistoryWindow as formatHistoryWindowUtil } from './util.js?v=1';
 import { getJSON, postJSON } from './api.js?v=1';
 import { createStore } from './store.js?v=1';
 import { createInitialState } from './state.js?v=1';
@@ -1512,6 +1512,8 @@ import { createInitialState } from './state.js?v=1';
   setupContextMenu({ state, chatContextMenu, quickReplyTextEl, findMessageById, t, showToast, getActiveSender, attachTemplate, fetchData, statusWarningEl });
 
   setupRegisterAgentModal({ registerAgentBtn, registerAgentModal, cancelRegisterAgentBtn, registerAgentForm, agentDisplayNameInput, agentHandleInput, agentBranchInput, fetchAgents, fetchWorktrees });
+
+  function formatHistoryWindow(history) { return formatHistoryWindowUtil(history, t, formatMetricDuration); }
 
   function renderCoordinatorMetrics() {
     return renderCoordinatorMetricsView({ state, t, escapeHtml, formatMetricDuration, formatHistoryWindow, coordinatorMetricsGrid, coordinatorAlerts, coordinatorMetricsUpdated });
