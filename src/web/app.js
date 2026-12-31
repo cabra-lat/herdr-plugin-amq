@@ -1558,19 +1558,7 @@ import { createInitialState } from './state.js?v=1';
     }, 2500);
   }
 
-  function findMessageById(id) {
-    if (!id) return null;
-    if (state.viewMode === "flat") {
-      return state.items.find((m) => m.id === id);
-    }
-    for (const thread of state.items) {
-      if (thread.messages) {
-        const found = thread.messages.find((m) => m.id === id);
-        if (found) return found;
-      }
-    }
-    return null;
-  }
+  function findMessageById(id) { return findMessageByIdView(state, id); }
 
   // ─── Pagination Controls Setup ──────────────────────────────────────────────
 

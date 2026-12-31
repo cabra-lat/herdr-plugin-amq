@@ -647,3 +647,15 @@ export function renderList(deps) {
 }
 
 
+
+export function findMessageById(state, id) {
+  if (!id) return null;
+  if (state.viewMode === "flat") return state.items.find((m) => m.id === id);
+  for (const thread of state.items) {
+    if (thread.messages) {
+      const found = thread.messages.find((m) => m.id === id);
+      if (found) return found;
+    }
+  }
+  return null;
+}
