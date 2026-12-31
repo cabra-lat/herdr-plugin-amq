@@ -2,7 +2,7 @@ import { paneCardInnerHTML, wirePaneCard, renderPaneChat } from './panes.js?v=1'
 import { renderBoard as renderBoardView, moveTaskCard as moveTaskCardView, deleteTaskCard as deleteTaskCardView, closeTaskSheet as closeTaskSheetView, renderSheetTransmissions as renderSheetTransmissionsView, openTaskSheet as openTaskSheetView, fetchBoard as fetchBoardView, setupKanbanBoard } from './board.js?v=1';
 import { renderCoordinatorMetrics as renderCoordinatorMetricsView, wireMetricsHandlers } from './metrics.js?v=1';
 import { renderThreadList as renderThreadListView, attachStarListeners as attachStarListenersView, syncSelectedMailRow as syncSelectedMailRowView, showMessageDetail as showMessageDetailView, hideMessageDetail as hideMessageDetailView, markMessageRead as markMessageReadView, markThreadRead as markThreadReadView, openThread as openThreadView, openSingleMessage as openSingleMessageView, renderFlatList as renderFlatListView, getContextualSmartReplies as getContextualSmartRepliesView, renderMessageSourceTools as renderMessageSourceToolsView, wireMessageSourceTools as wireMessageSourceToolsView, renderAttachmentsSection as renderAttachmentsSectionView, wireComposeSend } from './mail.js?v=1';
-import { escapeHtml, formatMetricDuration, renderMarkdown, formatTimestamp, levenshtein, highlightTerms, formatHistoryWindow as formatHistoryWindowUtil, showToast } from './util.js?v=1';
+import { escapeHtml, formatMetricDuration, renderMarkdown, formatTimestamp, levenshtein, highlightTerms } from './util.js?v=1';
 import { getJSON, postJSON } from './api.js?v=1';
 import { createStore } from './store.js?v=1';
 import { createInitialState } from './state.js?v=1';
@@ -18,7 +18,10 @@ import { createInitialState } from './state.js?v=1';
   boardStore.subscribe(() => { if (state.currentView === 'board') renderBoard(); renderCoordinatorMetrics(); });
   const state = createInitialState();
 
-  function getActiveSender(selected = "") { return getActiveSenderView(state, selected); }
+  function getActiveSender(selected = "") {
+    if (state.activeAccount === "all") return "user";
+    return selected || state.activeAccount || state.activePersona || "user";
+  }
 
   // DOM Elements
   const mailListEl = document.getElementById("mail-list");
@@ -564,7 +567,71 @@ import { createInitialState } from './state.js?v=1';
   // Measured on the live dashboard: /api/threads?account=all takes 27-34 SECONDS, because
   // loadThreads calls loadAllMessages with account "all", scans every agent maildir, and
   // groups every message in JS with paginate disabled. A single concrete account is 3.8-4.1s.
-  const fetchData = createFetchData({ state, getActiveSender, renderList, showMailLoading, setMailLoadingStage, hideMailLoading });
+  // There are 16,392 message files under agents/.
+  //
+  // The SSE channel calls fetchData on EVERY event, with no debounce and no in-flight guard,
+  // so while one 30-second scan is running every arriving event starts another. The browser
+  // then holds several concurrent 30-second requests, which is what a reader experiences as
+  // the page hanging or reloading when they scroll.
+  //
+  // The fix bounds it to ONE scan at a time and remembers that another was wanted, so a burst
+  // of events costs one extra scan rather than one per event. It does not make the scan
+  // cheaper - that is server-side work and it is not this card - it stops the pile-up, which
+  // is the part that makes the number unbounded.
+  let fetchInFlight = false;
+  let fetchTrailing = false;
+  async function fetchData() {
+    if (fetchInFlight) {
+      // A refresh is already running and its result will be stale the moment it lands. Record
+      // that ONE more is owed and return, rather than joining the pile-up.
+      fetchTrailing = true;
+      return;
+    }
+    fetchInFlight = true;
+    try {
+      showMailLoading('Loading… requesting');
+      const endpoint = state.viewMode === "threads" ? "/api/threads" : "/api/messages";
+      const currentPersona = getActiveSender();
+      const params = new URLSearchParams({
+        account: state.activeAccount,
+        persona: currentPersona,
+        folder: state.searchQuery ? "all" : (state.activeFolder === "starred" ? "inbox" : state.activeFolder),
+        query: state.searchQuery,
+        page: String(state.page),
+        pageSize: String(state.pageSize),
+        paginate: "true",
+      });
+
+      const res = await fetch(`${endpoint}?${params}`);
+      setMailLoadingStage('Loading… received response');
+      const data = await res.json();
+      if (data && typeof data === "object" && "items" in data) {
+        state.mailError = null;
+        state.items = data.items || [];
+        state.total = data.total || 0;
+        state.page = data.page || 1;
+        state.totalPages = data.totalPages || 1;
+      } else {
+        state.items = Array.isArray(data) ? data : [];
+        state.total = state.items.length;
+        state.page = 1;
+        state.totalPages = 1;
+      }
+      setMailLoadingStage(`Loading… rendering ${(state.items||[]).length} items`);
+      renderList();
+      hideMailLoading();
+    } catch (e) {
+      state.mailError = e.message || "unknown error";
+      renderList();
+      hideMailLoading();
+    } finally {
+      fetchInFlight = false;
+      if (fetchTrailing) {
+        fetchTrailing = false;
+        fetchData();
+      }
+    }
+  }
 
   // ─── Google Account Dropdown ────────────────────────────────────────────────
 
@@ -1041,47 +1108,6 @@ import { createInitialState } from './state.js?v=1';
   function wireMessageSourceTools(container) { return wireMessageSourceToolsView(container, { t, getActiveSender }); }
   function renderAttachmentsSection(attachments) { return renderAttachmentsSectionView(attachments); }
 
-  function updateSearchState() { return updateSearchStateView({ searchInputEl, headerSearchContainer, clearSearchBtn }); }
-
-  function getSearchSuggestions(inputVal) { return getSearchSuggestionsView(inputVal, { state, getActiveSender }); }
-
-  function renderList() { return renderListView({ state, t, escapeHtml, mailListEl, pageInfoEl, prevPageBtn, nextPageBtn, filterInfoEl, getActiveSender, renderThreadList, renderFlatList }); }
-
-  function renderThreadList(threads) {
-    return renderThreadListView(threads, { state, formatTimestamp, highlightTerms, mailListEl, openThread, attachStarListeners, renderList });
-  }
-
-  function renderFlatList(messages) {
-    return renderFlatListView(messages, { state, formatTimestamp, highlightTerms, mailListEl, openSingleMessage, attachStarListeners, renderList });
-  }
-
-  function attachStarListeners() { return attachStarListenersView({ state, mailListEl, renderList }); }
-
-  function syncSelectedMailRow() { return syncSelectedMailRowView({ state, mailListEl }); }
-
-  function showMessageDetail() { return showMessageDetailView({ state, contentSplitterEl, mailDetailViewEl, threadMessagesListEl, syncSelectedMailRow }); }
-
-  function hideMessageDetail(restoreFocus = false) { return hideMessageDetailView({ state, contentSplitterEl, mailDetailViewEl, mailListEl }, restoreFocus); }
-
-  async function markMessageRead(message) { return markMessageReadView(message, { state, renderList }); }
-
-  function markThreadRead(messages) { return markThreadReadView(messages, { markMessageRead }); }
-
-  function mailDeps() {
-    return { state, detailSubjectEl, detailThreadBadgeEl, threadMessagesListEl, quickReplyTextEl, smartRepliesChipsEl, escapeHtml, highlightTerms, renderMarkdown, renderAttachmentsSection, renderMessageSourceTools, wireMessageSourceTools, getContextualSmartReplies, markThreadRead, showMessageDetail, markMessageRead };
-  }
-
-  function openThread(thread) { return openThreadView(thread, mailDeps()); }
-
-  function openSingleMessage(msg) { return openSingleMessageView(msg, mailDeps()); }
-
-
-  // ─── Markdown Renderer ──────────────────────────────────────────────────────
-
-  function renderMessageSourceTools(message) { return renderMessageSourceToolsView(message, { t, getActiveSender }); }
-  function wireMessageSourceTools(container) { return wireMessageSourceToolsView(container, { t, getActiveSender }); }
-  function renderAttachmentsSection(attachments) { return renderAttachmentsSectionView(attachments); }
-
   function updateSearchState() {
     const val = searchInputEl.value.trim();
     if (val.length > 0) {
@@ -1100,17 +1126,796 @@ import { createInitialState } from './state.js?v=1';
     const activeToken = isTrailingSpace ? "" : (parts[parts.length - 1] || "").toLowerCase();
 
     const currentPersona = getActiveSender();
+    const personaObj = Array.isArray(state.agents) ? state.agents.find((x) => x.handle === currentPersona) : null;
+    const personaTitle = personaObj?.profile?.name || currentPersona;
+    const personaAvatar = personaObj?.profile?.emoji || "👤";
 
-  function setupMobileLayout() {
-    if (toggleSidebarBtn && sidebarBackdrop) {
-      toggleSidebarBtn.addEventListener("click", () => {
-        document.body.classList.toggle("sidebar-open");
-        sidebarBackdrop.classList.toggle("hidden", !document.body.classList.contains("sidebar-open"));
+    // Standard filter operators
+    const baseItems = [
+      { token: "from:me", icon: personaAvatar, desc: `Sent by me (${personaTitle})` },
+      { token: "to:me", icon: "📥", desc: `Received by me (${personaTitle})` },
+      { token: "is:unread", icon: "📬", desc: "Unread transmissions" },
+      { token: "is:starred", icon: "⭐", desc: "Starred transmissions" },
+      { token: "is:read", icon: "✉️", desc: "Read transmissions" },
+      { token: "has:attachment", icon: "📎", desc: "Transmissions with attachments" },
+      { token: "has:image", icon: "🖼️", desc: "Transmissions with images" },
+    ];
+
+    // Dynamic agent filters derived from state.agents (never hardcoded)
+    const agentItems = [];
+    if (Array.isArray(state.agents)) {
+      for (const agent of state.agents) {
+        const handle = agent.name;
+        const title = agent.title || "Agent";
+        const avatar = agent.avatar || "🤖";
+        agentItems.push({
+          token: `from:${handle}`,
+          icon: avatar,
+          desc: `Transmissions sent by ${handle} (${title})`,
+        });
+        agentItems.push({
+          token: `to:${handle}`,
+          icon: "📨",
+          desc: `Transmissions addressed to ${handle}`,
+        });
+      }
+    }
+
+    const allCandidates = [...baseItems, ...agentItems];
+
+    // Exclude tokens that are already completely typed into the search bar
+    const available = allCandidates.filter((item) => {
+      const lower = item.token.toLowerCase();
+      if (lower === activeToken) return false;
+      if (existingTokens.has(lower) && activeToken !== lower) return false;
+      return true;
+    });
+
+    if (!activeToken) {
+      // When input is blank or after a space, show quick filter suggestions
+      return available.slice(0, 10);
+    }
+
+    // Score and filter by active typing token
+    const scored = [];
+    for (const item of available) {
+      const lowerTok = item.token.toLowerCase();
+      const lowerDesc = item.desc.toLowerCase();
+
+      if (lowerTok.startsWith(activeToken)) {
+        scored.push({ item, score: 100 });
+      } else if (lowerTok.includes(activeToken)) {
+        scored.push({ item, score: 70 });
+      } else if (lowerDesc.includes(activeToken)) {
+        scored.push({ item, score: 40 });
+      }
+    }
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored.map((s) => s.item).slice(0, 10);
+  }
+
+  function highlightMatch(text, query) {
+    if (!query) return escapeHtml(text);
+    const idx = text.toLowerCase().indexOf(query.toLowerCase());
+    if (idx === -1) return escapeHtml(text);
+    const before = escapeHtml(text.slice(0, idx));
+    const match = escapeHtml(text.slice(idx, idx + query.length));
+    const after = escapeHtml(text.slice(idx + query.length));
+    return `${before}<strong>${match}</strong>${after}`;
+  }
+
+  function renderSuggestions(query) {
+    currentSuggestions = getSearchSuggestions(query);
+    selectedSuggestionIndex = -1;
+
+    if (!currentSuggestions.length) {
+      searchAutocompleteDropdownEl.classList.add("hidden");
+      searchBarEl.classList.remove("dropdown-open");
+      return;
+    }
+
+    const tokens = (query || "").split(/\s+/).filter(Boolean);
+    const isTrailingSpace = (query || "").endsWith(" ");
+    const activeToken = isTrailingSpace ? "" : (tokens[tokens.length - 1] || "");
+
+    let html = "";
+    currentSuggestions.forEach((item, idx) => {
+      html += `
+        <div class="suggestion-item" data-token="${escapeHtml(item.token)}" data-index="${idx}">
+          <span class="suggestion-icon">${item.icon}</span>
+          <div class="suggestion-content">
+            <span class="suggestion-token">${highlightMatch(item.token, activeToken)}</span>
+            <span class="suggestion-desc">${escapeHtml(item.desc)}</span>
+          </div>
+        </div>
+      `;
+    });
+
+    searchSuggestionsListEl.innerHTML = html;
+    searchAutocompleteDropdownEl.classList.remove("hidden");
+    searchBarEl.classList.add("dropdown-open");
+  }
+
+  function hideSearchSuggestions() {
+    searchAutocompleteDropdownEl.classList.add("hidden");
+    searchBarEl.classList.remove("dropdown-open");
+    selectedSuggestionIndex = -1;
+  }
+
+  function updateSuggestionSelection() {
+    const items = searchSuggestionsListEl.querySelectorAll(".suggestion-item");
+    items.forEach((item, idx) => {
+      const isSel = idx === selectedSuggestionIndex;
+      item.classList.toggle("selected", isSel);
+      if (isSel) {
+        item.scrollIntoView({ block: "nearest" });
+      }
+    });
+  }
+
+  function applySuggestion(token) {
+    let val = searchInputEl.value;
+    const parts = val.split(/\s+/).filter(Boolean);
+
+    if (parts.length > 0 && !val.endsWith(" ")) {
+      const last = parts[parts.length - 1].toLowerCase();
+      if (
+        token.toLowerCase().startsWith(last) ||
+        (last.includes(":") && token.toLowerCase().startsWith(last.split(":")[0] + ":")) ||
+        token.toLowerCase().includes(last)
+      ) {
+        parts[parts.length - 1] = token;
+        val = parts.join(" ") + " ";
+      } else {
+        val = parts.join(" ") + " " + token + " ";
+      }
+    } else {
+      val = (val.trim() ? val.trim() + " " : "") + token + " ";
+    }
+
+    // Deduplicate tokens
+    const unique = [];
+    for (const p of val.split(/\s+/).filter(Boolean)) {
+      if (!unique.includes(p)) {
+        unique.push(p);
+      }
+    }
+
+    const nextVal = unique.join(" ") + " ";
+    searchInputEl.value = nextVal;
+    state.searchQuery = nextVal.trim();
+    updateSearchState();
+    fetchData();
+
+    // Re-render suggestions for the updated query so user can click another token immediately
+    renderSuggestions(nextVal);
+    searchInputEl.focus();
+  }
+
+  // Prevent mousedown inside dropdown from stealing focus or triggering blur on search input
+  searchAutocompleteDropdownEl.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+  });
+
+  // Click suggestion row to add to query
+  searchSuggestionsListEl.addEventListener("click", (e) => {
+    const row = e.target.closest(".suggestion-item");
+    if (!row) return;
+    const token = row.dataset.token;
+    if (token) {
+      applySuggestion(token);
+    }
+  });
+
+  // Focus and input listeners
+  searchInputEl.addEventListener("focus", () => {
+    headerSearchContainer.classList.add("search-focused");
+    renderSuggestions(searchInputEl.value);
+  });
+
+  searchInputEl.addEventListener("blur", () => {
+    setTimeout(() => {
+      headerSearchContainer.classList.remove("search-focused");
+      hideSearchSuggestions();
+    }, 150);
+  });
+
+  let searchTimer = null;
+  searchInputEl.addEventListener("input", (e) => {
+    clearTimeout(searchTimer);
+    const val = e.target.value;
+    updateSearchState();
+    renderSuggestions(val);
+    searchTimer = setTimeout(() => {
+      state.searchQuery = val.trim();
+      fetchData();
+    }, 200);
+  });
+
+  // Keyboard navigation for dropdown
+  searchInputEl.addEventListener("keydown", (e) => {
+    const isOpen = !searchAutocompleteDropdownEl.classList.contains("hidden");
+
+    if (e.key === "ArrowDown") {
+      if (!isOpen) {
+        renderSuggestions(searchInputEl.value);
+        return;
+      }
+      e.preventDefault();
+      if (currentSuggestions.length > 0) {
+        selectedSuggestionIndex = (selectedSuggestionIndex + 1) % currentSuggestions.length;
+        updateSuggestionSelection();
+      }
+    } else if (e.key === "ArrowUp") {
+      if (!isOpen) return;
+      e.preventDefault();
+      if (currentSuggestions.length > 0) {
+        selectedSuggestionIndex = (selectedSuggestionIndex - 1 + currentSuggestions.length) % currentSuggestions.length;
+        updateSuggestionSelection();
+      }
+    } else if (e.key === "Enter") {
+      if (isOpen && selectedSuggestionIndex >= 0 && currentSuggestions[selectedSuggestionIndex]) {
+        e.preventDefault();
+        applySuggestion(currentSuggestions[selectedSuggestionIndex].token);
+      } else {
+        hideSearchSuggestions();
+        state.searchQuery = searchInputEl.value.trim();
+        fetchData();
+      }
+    } else if (e.key === "Escape") {
+      if (isOpen) {
+        e.preventDefault();
+        hideSearchSuggestions();
+      }
+    }
+  });
+
+  clearSearchBtn.addEventListener("click", () => {
+    searchInputEl.value = "";
+    updateSearchState();
+    state.searchQuery = "";
+    hideSearchSuggestions();
+    fetchData();
+    searchInputEl.focus();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!headerSearchContainer.contains(e.target)) {
+      hideSearchSuggestions();
+    }
+  });
+
+  backToListBtn.addEventListener("click", () => {
+    hideMessageDetail(true);
+  });
+
+  refreshBtn.addEventListener("click", () => {
+    fetchStatus();
+    fetchAgents();
+    fetchData();
+  });
+
+  // Toggle bridge daemon
+  bridgeStatusPill.addEventListener("click", async () => {
+    try {
+      await fetch("/api/bridge/toggle", { method: "POST" });
+      fetchStatus();
+    } catch {}
+  });
+
+  wireQuickReply({ state, quickReplyTextEl, smartRepliesChipsEl, sendQuickReplyBtn, getActiveSender, fetchData });
+
+  // Send Quick Reply
+  sendQuickReplyBtn.addEventListener("click", async () => {
+    const text = quickReplyTextEl.value.trim();
+    if (!text || !state.selectedMessageId) return;
+
+    sendQuickReplyBtn.disabled = true;
+    sendQuickReplyBtn.textContent = "Sending...";
+
+    try {
+      const currentPersona = getActiveSender();
+      const res = await fetch("/api/reply", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: currentPersona,
+          replyToId: state.selectedMessageId,
+          body: text,
+        }),
       });
+
+      const data = await res.json();
+      if (data.ok) {
+        quickReplyTextEl.value = "";
+        fetchData();
+      } else {
+        alert("Error sending reply: " + (data.error || "unknown"));
+      }
+    } catch (e) {
+      alert("Error: " + e.message);
+    } finally {
+      sendQuickReplyBtn.disabled = false;
+      sendQuickReplyBtn.innerHTML = `
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        <span>Send Reply (amq)</span>
+      `;
+    }
+  });
+
+  // ─── Compose Modal ─────────────────────────────────────────────────────────
+
+  function populateComposeDropdowns(agents) {
+    let fromOptions = `<option value="user">user (Human operator)</option>`;
+    let toOptions = `<option value="coordinator">coordinator</option>`;
+
+    for (const a of agents) {
+      fromOptions += `<option value="${a.handle}">${a.handle}</option>`;
+      if (a.handle !== "coordinator") {
+        toOptions += `<option value="${a.handle}">${a.handle}</option>`;
+      }
+    }
+
+    composeFromEl.innerHTML = fromOptions;
+    composeToEl.innerHTML = toOptions;
+  }
+
+  wireComposeSend({ openComposeBtn, closeComposeBtn, composeFormEl, composeFromEl, composeToEl, composeSubjectEl, composeThreadEl, composeBodyEl, composeTemplateEl, composeModalEl, getActiveSender, fetchData, state });
+
+
+
+  // ─── Server-Sent Events (SSE) ───────────────────────────────────────────────
+
+  function initSSE() { return initSSEView({ state, fetchStatus, fetchAgents, fetchData, fetchPanes, fetchBoard, renderPaneCards, renderPresenceList, renderAgentActivity, findTaskById, renderSheetTransmissions, sheetStageButtons, agentActivityDialog }); }
+
+  // ─── Global Window Helpers for Lightbox & Code Copy ─────────────────────────
+
+  wireGlobals({ lightboxImg, lightboxTitle, lightboxDownloadLink, lightboxModal, lightboxCloseBtn, lightboxBackdrop });
+
+  // ─── Utilities ─────────────────────────────────────────────────────────────
+
+
+
+  function showToast(msg) {
+    const toast = document.createElement("div");
+    toast.className = "agmail-toast";
+    toast.textContent = msg;
+    toast.style.cssText = "position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#202124;color:#fff;padding:10px 20px;border-radius:20px;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,0.25);z-index:100000;transition:opacity 0.25s ease;";
+    document.body.appendChild(toast);
+    setTimeout(() => {
+      toast.style.opacity = "0";
+      setTimeout(() => toast.remove(), 260);
+    }, 2500);
+  }
+
+  function findMessageById(id) {
+    if (!id) return null;
+    if (state.viewMode === "flat") {
+      return state.items.find((m) => m.id === id);
+    }
+    for (const thread of state.items) {
+      if (thread.messages) {
+        const found = thread.messages.find((m) => m.id === id);
+        if (found) return found;
+      }
+    }
+    return null;
+  }
+
+  // ─── Pagination Controls Setup ──────────────────────────────────────────────
+
+  function setupPagination() { return wirePagination({ state, prevPageBtn, nextPageBtn, fetchData }); }
+
+  // ─── Right-Click Context Menu Setup ─────────────────────────────────────────
+
+  setupContextMenu({ state, chatContextMenu, quickReplyTextEl, findMessageById, t, showToast, getActiveSender, attachTemplate, fetchData, statusWarningEl });
+
+  setupRegisterAgentModal({ registerAgentBtn, registerAgentModal, cancelRegisterAgentBtn, registerAgentForm, agentDisplayNameInput, agentHandleInput, agentBranchInput, fetchAgents, fetchWorktrees });
+
+  function renderCoordinatorMetrics() {
+    return renderCoordinatorMetricsView({ state, t, escapeHtml, formatMetricDuration, formatHistoryWindow, coordinatorMetricsGrid, coordinatorAlerts, coordinatorMetricsUpdated });
+  }
+
+  wireMetricsHandlers({ coordinatorDoorbellManual, coordinatorDoorbellEnabled, coordinatorDoorbellStatus, coordinatorDoorbellLog, coordinatorDoorbellCooldown, t, formatMetricDuration });
+  // Terminal-style autofit: measure the longest line and shrink the
+  // monospace type so it fits without wrapping (real terminals never wrap;
+  // they scroll). Falls back to horizontal scroll for extreme cases.
+  const paneMeasureCtx = document.createElement("canvas").getContext("2d");
+  function fitPaneOutput(el) {
+    if (!el || !el.isConnected) return;
+    const text = el.textContent || "";
+    const longest = text.split("\n").reduce((m, l) => Math.max(m, l.length), 0) || 1;
+    const style = getComputedStyle(el);
+    const avail = Math.max(50, el.clientWidth - parseFloat(style.paddingLeft || "0") - parseFloat(style.paddingRight || "0"));
+    let size = parseFloat(style.fontSize) || 11.5;
+    paneMeasureCtx.font = `${size}px ${style.fontFamily}`;
+    const ratio = paneMeasureCtx.measureText("0".repeat(100)).width / 100 / size;
+    size = Math.min(11.5, Math.max(7, avail / (longest * (ratio || 0.6))));
+    el.style.fontSize = `${size.toFixed(2)}px`;
+  }
+  function fitVisiblePaneOutputs() {
+    document.querySelectorAll(".pane-card-output, .agent-pane-output").forEach(fitPaneOutput);
+  }
+  let paneFitTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(paneFitTimer);
+    paneFitTimer = setTimeout(fitVisiblePaneOutputs, 150);
+  });
+
+  // ─── Panes View: live terminal tails ──────────────────────────────────────
+  let panesFetchGen = 0;
+  async function fetchPanes() {
+    if (!panesGridEl) return;
+    const myGen = ++panesFetchGen;
+    const focus = panesStore.getState().focus || "";
+    const lines = panesStore.getState().lines || 40;
+    const firstPaint = !panesGridEl.querySelector(".pane-card");
+    if (firstPaint) {
+      panesGridEl.innerHTML = `<div class="kanban-empty">Reading live pane tails…</div>`;
+    }
+    panesLoadingWrap?.classList.remove('hidden'); panesLoadingBar?.classList.remove('hidden');
+    panesLoadingBar?.classList.add('determinate');
+    panesLoadingBar?.style.setProperty('--progress', '5%'); if (panesLoadingLabel) panesLoadingLabel.textContent = 'Loading panes… 5%';
+    if (refreshPanesBtn) refreshPanesBtn.disabled = true;
+    try {
+      const paramsBase = new URLSearchParams({ lines: String(lines) });
+      let panes = [];
+      if (focus) {
+        paramsBase.set("handle", focus);
+        panes = await getJSON(`/api/panes?${paramsBase.toString()}`);
+        panesLoadingBar?.style.setProperty('--progress', '100%'); if (panesLoadingLabel) panesLoadingLabel.textContent = 'Loading panes… 100%';
+      } else {
+        // real progress: fetch per agent
+        const handles = (state.agents || []).map(a => a.handle).filter(Boolean);
+        const list = handles.length ? handles : (state.lastPanes || []).map(p => p.handle);
+        if (!list.length) {
+          panes = await getJSON(`/api/panes?${paramsBase.toString()}`);
+          panesLoadingBar?.style.setProperty('--progress', '100%');
+        } else {
+          let done = 0;
+          const total = list.length;
+          const results = await Promise.all(list.map(async (handle) => {
+            const p = new URLSearchParams({ lines: String(lines), handle });
+            try {
+              const r = await getJSON(`/api/panes?${p.toString()}`);
+              done++;
+              { const pct=Math.round((done/total)*100); panesLoadingBar?.style.setProperty('--progress', pct + '%'); if (panesLoadingLabel) panesLoadingLabel.textContent = `Loading panes… ${done}/${total} (${pct}%)`; }
+              return Array.isArray(r) ? r[0] : r;
+            } catch {
+              done++;
+              { const pct=Math.round((done/total)*100); panesLoadingBar?.style.setProperty('--progress', pct + '%'); if (panesLoadingLabel) panesLoadingLabel.textContent = `Loading panes… ${done}/${total} (${pct}%)`; }
+              return { handle, ok:false, output:'(failed to load)', at: new Date().toISOString() };
+            }
+          }));
+          panes = results.filter(Boolean);
+        }
+      }
+      if (myGen !== panesFetchGen || state.currentView !== "panes") return;
+      const next = Array.isArray(panes) ? panes : [];
+      state.lastPanes = next;
+      panesStore.setState({ panes: next });
+      if (panesUpdatedAtEl) panesUpdatedAtEl.textContent = `Updated ${new Date().toLocaleTimeString()}`;
+      fetchPaneReports();
+      panesPollMs = 4000;
+    } catch {
+      if (myGen !== panesFetchGen) return;
+      panesPollMs = Math.min(15000, panesPollMs + 2000);
+      panesGridEl.innerHTML = `<div class="kanban-empty">Unable to read pane tails. Retrying…</div>`;
+    } finally {
+      panesLoadingWrap?.classList.add('hidden'); panesLoadingBar?.classList.add('hidden');
+      panesLoadingBar?.classList.remove('determinate');
+      panesLoadingBar?.style.setProperty('--progress', '0%');
+      if (refreshPanesBtn) refreshPanesBtn.disabled = false;
+    }
+  }
+
+  function openPanesFocus(handle) {
+    panesStore.setState({ focus: handle || null });
+    if (window.innerWidth <= 768) {
+      document.body.classList.remove("sidebar-open");
+      sidebarBackdrop?.classList.add("hidden");
+    }
+    switchView("panes");
+  }
+  function renderPanesFocusBanner() {
+    const focus = panesStore.getState().focus || "";
+    panesFocusBanner?.classList.toggle("hidden", !focus);
+    if (panesFocusName) panesFocusName.textContent = focus;
+    panesGridEl?.classList.toggle("panes-focus", Boolean(focus));
+  }
+
+  // Unified lane card: live status + assigned task + latest AMQ report +
+  // live terminal tail. This is the single "what agents are doing" screen.
+
+  function paneDeps() {
+    return { state, t, agentStatusView, getAgentTask, agentActivityText, latestHangoutMessage, hangoutTimestamp, fetchPanes, openAgentActivity, openComposeForAgent, showToast };
+  }
+
+  function renderPaneCards() {
+    if (!panesGridEl) return;
+    renderPanesFocusBanner();
+    const list = Array.isArray(panesStore.getState().panes) ? panesStore.getState().panes : [];
+    const active = document.activeElement;
+    const activeInputHandle = active?.dataset?.paneChatInput || null;
+    const activeInputValue = activeInputHandle ? active.value : null;
+    const activeSelStart = activeInputHandle ? active.selectionStart : null;
+    const activeSelEnd = activeInputHandle ? active.selectionEnd : null;
+    const scrollByHandle = {};
+    panesGridEl.querySelectorAll('.pane-chat').forEach(el => {
+      const card = el.closest('[data-pane-handle]');
+      if (card) scrollByHandle[card.dataset.paneHandle] = { top: el.scrollTop, nearBottom: (el.scrollHeight - el.scrollTop - el.clientHeight) < 80 };
+    });
+    if (!list.length) {
+      panesGridEl.innerHTML = `<div class="kanban-empty">${escapeHtml(t("panes.empty"))}</div>`;
+      return;
+    }
+    const keys = list.map(p => p.handle).join('|');
+    const existingKeys = [...panesGridEl.querySelectorAll('[data-pane-handle]')].map(el => el.dataset.paneHandle).join('|');
+    if (keys !== existingKeys) {
+      panesGridEl.innerHTML = list.map((p) => `<article class="pane-card" data-pane-handle="${escapeHtml(p.handle)}">${paneCardInnerHTML(p, paneDeps())}</article>`).join("");
+      panesGridEl.querySelectorAll('.pane-card').forEach(wirePaneCard);
+    } else {
+      // in-place update (no full rebuild)
+      list.forEach((p) => {
+        const card = panesGridEl.querySelector('[data-pane-handle="' + CSS.escape(p.handle) + '"]');
+        if (!card) return;
+        const wasTyping = activeInputHandle === p.handle;
+        // update header/status/time
+        const agent = state.agents.find((a) => a.handle === p.handle);
+        const statusView = agentStatusView(agent || { handle: p.handle, status: "offline" });
+        const task = getAgentTask(p.handle);
+        const activity = agent ? agentActivityText(agent, task) : t("panes.noActivity");
+        const message = latestHangoutMessage({ handle: p.handle });
+        const messageText = message ? message.snippet || message.body || t("panes.noReport") : t("panes.noReport");
+        const timeEl = card.querySelector('.pane-card-time'); if (timeEl) timeEl.textContent = hangoutTimestamp(p.at);
+        const pill = card.querySelector('.presence-status-pill'); if (pill) { pill.className = 'presence-status-pill ' + statusView.tone; pill.textContent = statusView.label; if (statusView.stale) pill.dataset.stale = 'true'; else delete pill.dataset.stale; }
+        const subs = card.querySelectorAll('.pane-card-sub');
+        if (subs[0]) { const strong = subs[0].querySelector('strong'); if (strong) strong.textContent = activity; }
+        if (subs[1]) { const span = subs[1].querySelectorAll('span')[1]; if (span) span.textContent = task ? task.title : t("panes.noTask"); }
+        if (subs[2]) { const span = subs[2].querySelector('.hangout-message'); if (span) span.textContent = messageText; }
+        // update chat/output (input is separate, safe to update while typing)
+        {
+          const chatEl = card.querySelector('.pane-chat');
+          const preEl = card.querySelector('pre.pane-card-output');
+          if (chatEl && p.kind === 'opencode-session' && Array.isArray(p.messages)) {
+            const key = String(p.messages.length) + ':' + String(p.messages[p.messages.length-1]?.id || p.messages[p.messages.length-1]?.time?.created || '');
+            if (chatEl.dataset.renderKey !== key) {
+              chatEl.innerHTML = renderPaneChat(p.messages);
+              chatEl.dataset.renderKey = key;
+            }
+          } else if (preEl) {
+            const key = p.ok ? (p.output || "(empty)") : 'err';
+            if (preEl.dataset.renderKey !== key) {
+              preEl.textContent = p.ok ? (p.output || "(empty)") : t("panes.unavailableCard");
+              preEl.dataset.renderKey = key;
+            }
+          }
+        }
+      });
+    }
+    // restore scroll + focus
+    panesGridEl.querySelectorAll('.pane-chat').forEach(el => {
+      const card = el.closest('[data-pane-handle]');
+      const prev = card ? scrollByHandle[card.dataset.paneHandle] : null;
+      if (prev && !prev.nearBottom && prev.top > 0) el.scrollTop = prev.top;
+      else el.scrollTop = el.scrollHeight;
+    });
+    if (activeInputHandle) {
+      const inp = panesGridEl.querySelector('[data-pane-chat-input="' + CSS.escape(activeInputHandle) + '"]');
+      if (inp) {
+        if (activeInputValue !== null && inp.value !== activeInputValue) inp.value = activeInputValue;
+        inp.focus({ preventScroll: true });
+        try { if (activeSelStart != null) inp.setSelectionRange(activeSelStart, activeSelEnd); } catch {}
+      }
+    }
+    requestAnimationFrame(fitVisiblePaneOutputs);
+  }
+
+  function renderBoard() {
+    return renderBoardView({ state, t, escapeHtml, statTotalEl, statProgressEl, statBlockedEl, statDoneEl, colCountBacklog, colCountInProgress, colCountBlocked, colCountDone, boardAgentFilterBar, cardsBacklogEl, cardsInProgressEl, cardsBlockedEl, cardsDoneEl, fetchBoard, moveTaskCard, deleteTaskCard, openTaskSheet });
+  }
+
+  async function moveTaskCard(taskId, targetCol) {
+    return moveTaskCardView(taskId, targetCol, { state, renderBoard, fetchBoard, getActiveSender, showToast, sheetStageButtons });
+  }
+
+  async function deleteTaskCard(taskId) {
+    return deleteTaskCardView(taskId, { state, closeTaskSheet, fetchBoard });
+  }
+
+  function renderTaskOwnerTip() {
+    if (!taskOwnerTip || !taskOwnerSelect) return;
+    const owner = taskOwnerSelect.value;
+    if (!owner) {
+      taskOwnerTip.hidden = true;
+      taskOwnerTip.textContent = "";
+      return;
+    }
+    const tasks = [...(state.board?.columns?.in_progress || []), ...(state.board?.columns?.blocked || [])]
+      .filter((task) => task.owner === owner);
+    const claimed = tasks.filter((task) => task.status === "in_progress");
+    const blocked = tasks.filter((task) => task.status === "blocked");
+    taskOwnerTip.hidden = false;
+    taskOwnerTip.className = tasks.length ? "task-owner-tip warning" : "task-owner-tip";
+    if (!tasks.length) {
+      taskOwnerTip.textContent = `@${owner} has no claimed or blocked board tasks.`;
+      return;
+    }
+    const titles = tasks.slice(0, 2).map((task) => task.title).join(" · ");
+    taskOwnerTip.textContent = `Before assigning: @${owner} has ${claimed.length} claimed and ${blocked.length} blocked. Review: ${titles}`;
+  }
+
+  function openNewTaskModal() {
+    if (!taskModalBackdrop) return;
+
+    // Populate assigned agent options
+    if (taskOwnerSelect) {
+      let optionsHtml = "";
+      const currentPersona = getActiveSender();
+      const handles = state.agents.map((a) => a.handle);
+      if (!handles.includes("coordinator")) handles.unshift("coordinator");
+      if (!handles.includes("user")) handles.push("user");
+
+      for (const h of handles) {
+        const agentObj = state.agents.find((a) => a.handle === h);
+        const name = h === "user" ? "Human operator" : agentObj?.profile?.name || h;
+        const selected = h === currentPersona ? "selected" : "";
+        optionsHtml += `<option value="${escapeHtml(h)}" ${selected}>@${escapeHtml(h)} (${escapeHtml(name)})</option>`;
+      }
+      taskOwnerSelect.innerHTML = optionsHtml;
+    }
+
+    if (taskTitleInput) taskTitleInput.value = "";
+    if (taskDescInput) taskDescInput.value = "";
+    if (taskStatusSelect) taskStatusSelect.value = "backlog";
+
+    const notifyCheckbox = document.getElementById("task-notify-checkbox");
+    if (notifyCheckbox) notifyCheckbox.checked = true;
+
+    renderTaskOwnerTip();
+    taskModalBackdrop.classList.remove("hidden");
+    taskTitleInput?.focus();
+  }
+
+  function closeNewTaskModal() {
+    taskModalBackdrop?.classList.add("hidden");
+  }
+
+  async function submitNewTask(e) {
+    e.preventDefault();
+    const title = taskTitleInput?.value.trim();
+    if (!title) return;
+
+    const notifyVal = document.getElementById("task-notify-checkbox")?.checked ?? true;
+    const from = getActiveSender();
+    const payload = {
+      title,
+      owner: taskOwnerSelect?.value || from,
+      status: taskStatusSelect?.value || "backlog",
+      description: taskDescInput?.value.trim() || "",
+      notify: notifyVal && taskOwnerSelect?.value !== from,
+      from,
+    };
+
+    try {
+      const res = await fetch("/api/board/tasks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        closeNewTaskModal();
+        await fetchBoard();
+        const notifyMsg = payload.notify ? " & automail dispatched" : "";
+        showToast(`Task "${title.slice(0, 30)}" created${notifyMsg}!`);
+      } else {
+        alert("Failed to create task: " + (data.error || "unknown"));
+      }
+    } catch (err) {
+      alert("Error: " + err.message);
+    }
+  }
+
+  // ─── Task Sheet (Ficha do Card) Logic ───────────────────────────────────────
+
+  function findTaskById(taskId) {
+    if (!state.board?.columns) return null;
+    for (const list of Object.values(state.board.columns)) {
+      const match = list.find((t) => t.id === taskId);
+      if (match) return match;
+    }
+    return null;
+  }
+
+  async function fetchTaskTransmissions(task) {
+    if (!task) return [];
+    try {
+      const res = await fetch(`/api/messages?account=all&folder=all&pageSize=100&query=${encodeURIComponent(task.id)}`);
+      const data = await res.json();
+      let msgs = Array.isArray(data) ? data : data?.items || [];
+
+      const cleanTitle = (task.title || "").replace(/^\[em voo\]\s*/i, "").trim();
+      if (cleanTitle.length >= 6) {
+        try {
+          const res2 = await fetch(`/api/messages?account=all&folder=all&pageSize=50&query=${encodeURIComponent(cleanTitle.slice(0, 25))}`);
+          const data2 = await res2.json();
+          const msgs2 = Array.isArray(data2) ? data2 : data2?.items || [];
+          for (const m of msgs2) {
+            if (!msgs.some((x) => x.id === m.id)) msgs.push(m);
+          }
+        } catch {}
+      }
+
+      const taskId = (task.id || "").toLowerCase();
+      const taskThread = `agboard/${task.id}`.toLowerCase();
+      const lowerTitle = cleanTitle.toLowerCase();
+
+      const matched = msgs.filter((m) => {
+        const mThread = (m.thread || "").toLowerCase();
+        const mSubj = (m.subject || "").toLowerCase();
+        const mBody = (m.body || "").toLowerCase();
+        return (
+          mThread === taskThread ||
+          mThread === taskId ||
+          mThread.endsWith(`/${taskId}`) ||
+          mSubj.includes(taskId) ||
+          mBody.includes(taskId) ||
+          (lowerTitle.length >= 6 && (mSubj.includes(lowerTitle) || (mSubj.includes("[agboard]") && mSubj.includes(lowerTitle.slice(0, 15)))))
+        );
+      });
+
+      matched.sort((a, b) => {
+        const tA = a.created ? new Date(a.created).getTime() : 0;
+        const tB = b.created ? new Date(b.created).getTime() : 0;
+        return tA - tB;
+      });
+
+      return matched;
+    } catch {
+      return [];
+    }
+  }
+
+  // Generation guard + silent background refresh for the task-drawer thread
+  // list. Every SSE tick re-invokes this; without the guard the drawer
+  // flashes "Carregando..." forever and racing fetches overwrite each other.
+  const sheetRefs = { sheetThreadGen: 0, sheetThreadTaskId: null };
+  async function renderSheetTransmissions(task) { return renderSheetTransmissionsView(task, { state, sheetThreadList, sheetThreadBadge, sheetTabBadge, fetchTaskTransmissions, renderMarkdown, renderAttachmentsSection, renderMessageSourceTools, wireMessageSourceTools, escapeHtml, refs: sheetRefs }); }
+  function openTaskSheet(taskId) { return openTaskSheetView(taskId, { state, t, escapeHtml, renderTaskOwnerTip, renderSheetTransmissions, taskSheetBackdrop, taskSheetDrawer, sheetTabsBar, sheetStageButtons, sheetTaskIdPill, sheetTaskTitle, sheetTaskDesc, sheetTaskOwnerBadge, sheetTaskCreated, sheetTaskUpdated, sheetDescExpandText, sheetDescExpandIcon, sheetDispatchFrom, sheetDispatchTo, sheetDispatchBody, getActiveSender, switchSheetTab }); }
+
+  function closeTaskSheet() { return closeTaskSheetView({ state, taskSheetDrawer, taskSheetBackdrop, sheetWideIcon, sheetWideText }); }
+
+  setupKanbanBoard({ state, navViewMail, navViewBoard, navViewPanes, openPanesFocus, switchView, refreshBoardBtn, boardAgentFilter, boardSearch, createTaskBtn, taskModalBackdrop, closeTaskModalBtn, cancelTaskBtn, taskForm, sheetDispatchBtn, getActiveSender, showToast, fetchBoard, findTaskById, renderSheetTransmissions, renderTaskOwnerTip, taskOwnerSelect, closeTaskSheet, taskSheetBackdrop, closeSheetBtn, sheetStageButtons, sheetWideBtn, taskSheetDrawer, sheetWideIcon, sheetWideText, sheetDescExpandBtn, sheetTaskDesc, sheetDescExpandIcon, sheetDescExpandText, sheetTabsBar, switchSheetTab });
+
+function setupMobileLayout() {
+    if (toggleSidebarBtn && sidebarBackdrop) {
+      const isMobile = () => window.matchMedia("(max-width: 768px)").matches;
+      toggleSidebarBtn.addEventListener("click", () => {
+        if (isMobile()) {
+          document.body.classList.toggle("sidebar-open");
+          sidebarBackdrop.classList.toggle("hidden", !document.body.classList.contains("sidebar-open"));
+        } else {
+          // Desktop uses an in-flow collapse; it must not show the mobile
+          // full-screen backdrop or dim the application.
+          document.body.classList.toggle("sidebar-collapsed");
+        }
+      });
+
       sidebarBackdrop.addEventListener("click", () => {
         document.body.classList.remove("sidebar-open");
         sidebarBackdrop.classList.add("hidden");
       });
+
+      window.addEventListener("resize", () => {
+        if (!isMobile()) {
+          document.body.classList.remove("sidebar-open");
+          sidebarBackdrop.classList.add("hidden");
+        }
+      });
+
+      // On mobile, clicking any nav folder item closes drawer
       document.querySelectorAll(".folder-list .nav-item, .sidebar-views-nav .view-tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           if (window.innerWidth <= 768) {
@@ -1122,10 +1927,134 @@ import { createInitialState } from './state.js?v=1';
     }
   }
 
-  function setupPullToRefresh() {
-    // no-op placeholder (kept for boot compatibility)
+  // ─── Pull / Scroll Down to Reload ──────────────────────────────────────────
+
+function setupPullToRefresh() {
+    const ptrEl = document.getElementById("pull-to-refresh");
+    const ptrLabel = document.getElementById("ptr-label");
+    if (!ptrEl) return;
+
+    let startY = 0;
+    let currentY = 0;
+    let isPulling = false;
+    let isRefreshing = false;
+    const threshold = 50;
+
+    function getActiveScrollableContainer() {
+      if (state.currentView === "board") {
+        return document.querySelector(".kanban-grid") || boardViewSection;
+      }
+      if (state.detailOpen && !mailDetailViewEl.classList.contains("hidden")) {
+        return mailDetailViewEl;
+      }
+      return mailListViewEl;
+    }
+
+    function isAtTop() {
+      const container = getActiveScrollableContainer();
+      if (!container) return window.scrollY <= 0;
+      return container.scrollTop <= 1 && window.scrollY <= 0;
+    }
+
+    async function triggerReload() {
+      if (isRefreshing) return;
+      isRefreshing = true;
+      ptrEl.classList.remove("pulling", "ready");
+      ptrEl.classList.add("refreshing");
+      if (ptrLabel) ptrLabel.textContent = "Atualizando dados...";
+
+      try {
+        await Promise.allSettled([
+          fetchStatus(),
+          fetchAgents(),
+          fetchBriefs(),
+          fetchWorktrees(),
+          fetchData(),
+          fetchBoard(),
+        ]);
+        if (ptrLabel) ptrLabel.textContent = "Atualizado!";
+      } catch {
+        if (ptrLabel) ptrLabel.textContent = "Erro ao atualizar";
+      } finally {
+        setTimeout(() => {
+          ptrEl.classList.remove("refreshing");
+          ptrEl.style.height = "0px";
+          ptrEl.style.maxHeight = "0px";
+          if (ptrLabel) ptrLabel.textContent = "Puxe para atualizar";
+          isRefreshing = false;
+        }, 400);
+      }
+    }
+
+    // Touch events for mobile pull-to-refresh
+    document.addEventListener("touchstart", (e) => {
+      if (isRefreshing) return;
+      if (isAtTop() && e.touches.length === 1) {
+        startY = e.touches[0].clientY;
+        currentY = startY;
+        isPulling = true;
+      }
+    }, { passive: true });
+
+    document.addEventListener("touchmove", (e) => {
+      if (!isPulling || isRefreshing) return;
+      currentY = e.touches[0].clientY;
+      const diff = currentY - startY;
+
+      if (diff > 0 && isAtTop()) {
+        const pullDist = Math.min(70, diff * 0.45);
+        ptrEl.classList.add("pulling");
+        ptrEl.style.height = `${pullDist}px`;
+        ptrEl.style.maxHeight = `${pullDist}px`;
+
+        if (pullDist >= threshold) {
+          ptrEl.classList.add("ready");
+          if (ptrLabel) ptrLabel.textContent = "Solte para atualizar";
+        } else {
+          ptrEl.classList.remove("ready");
+          if (ptrLabel) ptrLabel.textContent = "Puxe para atualizar";
+        }
+      } else {
+        ptrEl.classList.remove("pulling", "ready");
+        ptrEl.style.height = "0px";
+        ptrEl.style.maxHeight = "0px";
+      }
+    }, { passive: true });
+
+    document.addEventListener("touchend", () => {
+      if (!isPulling || isRefreshing) return;
+      isPulling = false;
+      const diff = currentY - startY;
+      const pullDist = Math.min(70, diff * 0.45);
+
+      if (pullDist >= threshold && isAtTop()) {
+        triggerReload();
+      } else {
+        ptrEl.classList.remove("pulling", "ready");
+        ptrEl.style.height = "0px";
+        ptrEl.style.maxHeight = "0px";
+      }
+    });
+
+    // Click on indicator also triggers reload
+    ptrEl.addEventListener("click", () => {
+      triggerReload();
+    });
   }
 
+
+  // Boot
+  applyTranslations();
+  applyThemePreference(state.themePreference, false);
+  applyReadingLayout(state.readingLayout, false);
+  fetchStatus();
+  fetchAgents();
+  fetchBriefs();
+  fetchWorktrees();
+  fetchModels();
+  fetchData();
+  fetchBoard();
+  initSSE();
   setupPagination();
   setupContextMenu();
   setupRegisterAgentModal();
@@ -1133,3 +2062,4 @@ import { createInitialState } from './state.js?v=1';
   setupMobileLayout();
   setupPullToRefresh();
 })();
+
