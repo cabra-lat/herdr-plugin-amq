@@ -1603,6 +1603,7 @@ import { wireGlobals } from './ui.js?v=1';
 
   // ─── Panes View: live terminal tails ──────────────────────────────────────
   let panesFetchGen = 0;
+  let panesPollMs = 4000;
   async function fetchPanes() {
     if (!panesGridEl) return;
     const myGen = ++panesFetchGen;
