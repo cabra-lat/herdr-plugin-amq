@@ -3862,6 +3862,8 @@ mark.search-highlight {
   align-items: center;
   gap: 8px;
   min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
 }
 
 .sheet-msg-avatar {
@@ -3881,6 +3883,10 @@ mark.search-highlight {
   font-size: 12.5px;
   font-weight: 600;
   color: var(--text-main);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .sheet-msg-snippet {
@@ -3889,7 +3895,9 @@ mark.search-highlight {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 220px;
+  flex: 1 1 120px;
+  min-width: 0;
+  max-width: min(220px, 100%);
 }
 
 .sheet-msg-date {
@@ -3902,6 +3910,9 @@ mark.search-highlight {
   padding: 12px 14px;
   font-size: 13px;
   line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* Dispatch Box */
