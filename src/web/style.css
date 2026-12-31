@@ -1018,18 +1018,28 @@ body.sidebar-collapsed .app-sidebar {
   align-items: center;
   gap: 8px;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   padding-right: 16px;
+  min-width: 0;
 }
 
 .mail-subject {
   color: var(--text-main);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
 }
 
 .mail-snippet {
   color: var(--text-muted);
   font-weight: 400;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1 1 0;
 }
 
 .mail-badges {
@@ -4356,7 +4366,7 @@ mark.search-highlight {
 
   .mail-row {
     display: grid;
-    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
     grid-template-areas:
       "star sender date"
       "star subject subject";
