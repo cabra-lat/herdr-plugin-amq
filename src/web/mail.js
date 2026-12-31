@@ -719,3 +719,63 @@ export function createFetchData(deps) {
   }
   return fetchData;
 }
+
+export function wireSearch(deps) {
+  const { state, searchInputEl, searchAutocompleteDropdownEl, searchBarEl, searchSuggestionsListEl, getSearchSuggestions, escapeHtml, updateSearchState, fetchData, headerSearchContainer } = deps;
+  let currentSuggestions = [];
+  let selectedSuggestionIndex = -1;
+  function highlightMatch(text, query) {
+    if (!text || !query) return escapeHtml(text);
+    const idx = text.toLowerCase().indexOf(query.toLowerCase());
+    if (idx < 0) return escapeHtml(text);
+    const before = escapeHtml(text.slice(0, idx));
+    const match = escapeHtml(text.slice(idx, idx + query.length));
+    const after = escapeHtml(text.slice(idx + query.length));
+    return `${before}<strong>${match}</strong>${after}`;
+  }
+  function renderSuggestions(query) {
+    currentSuggestions = getSearchSuggestions(query);
+    selectedSuggestionIndex = -1;
+    if (!currentSuggestions.length) { searchAutocompleteDropdownEl.classList.add("hidden"); searchBarEl.classList.remove("dropdown-open"); return; }
+    const tokens = (query || "").split(/\s+/).filter(Boolean);
+    const isTrailingSpace = (query || "").endsWith(" ");
+    const activeToken = isTrailingSpace ? "" : (tokens[tokens.length - 1] || "");
+    let html = "";
+    currentSuggestions.forEach((item, idx) => {
+      html += `<div class="suggestion-item" data-token="${escapeHtml(item.token)}" data-index="${idx}"><span class="suggestion-icon">${item.icon}</span><div class="suggestion-content"><span class="suggestion-token">${highlightMatch(item.token, activeToken)}</span><span class="suggestion-desc">${escapeHtml(item.desc)}</span></div></div>`;
+    });
+    searchSuggestionsListEl.innerHTML = html;
+    searchAutocompleteDropdownEl.classList.remove("hidden");
+    searchBarEl.classList.add("dropdown-open");
+  }
+  function hideSearchSuggestions() { searchAutocompleteDropdownEl.classList.add("hidden"); searchBarEl.classList.remove("dropdown-open"); selectedSuggestionIndex = -1; }
+  function updateSuggestionSelection() {
+    const items = searchSuggestionsListEl.querySelectorAll(".suggestion-item");
+    items.forEach((item, idx) => { const isSel = idx === selectedSuggestionIndex; item.classList.toggle("selected", isSel); if (isSel) item.scrollIntoView({ block: "nearest" }); });
+  }
+  function applySuggestion(token) {
+    let val = searchInputEl.value;
+    const parts = val.split(/\s+/).filter(Boolean);
+    if (parts.length > 0 && !val.endsWith(" ")) {
+      const last = parts[parts.length - 1].toLowerCase();
+      if (token.toLowerCase().startsWith(last) || (last.includes(":") && token.toLowerCase().startsWith(last.split(":")[0] + ":")) || token.toLowerCase().includes(last)) { parts[parts.length - 1] = token; val = parts.join(" ") + " "; }
+      else { val = parts.join(" ") + " " + token + " "; }
+    } else { val = (val.trim() ? val.trim() + " " : "") + token + " "; }
+    const unique = []; for (const p of val.split(/\s+/).filter(Boolean)) if (!unique.includes(p)) unique.push(p);
+    const nextVal = unique.join(" ") + " "; searchInputEl.value = nextVal; state.searchQuery = nextVal.trim(); updateSearchState(); fetchData(); renderSuggestions(nextVal); searchInputEl.focus();
+  }
+  searchAutocompleteDropdownEl.addEventListener("mousedown", (e) => { e.preventDefault(); });
+  searchSuggestionsListEl.addEventListener("click", (e) => { const row = e.target.closest(".suggestion-item"); if (!row) return; const token = row.dataset.token; if (token) applySuggestion(token); });
+  searchInputEl.addEventListener("focus", () => { headerSearchContainer.classList.add("search-focused"); renderSuggestions(searchInputEl.value); });
+  searchInputEl.addEventListener("blur", () => { setTimeout(() => { headerSearchContainer.classList.remove("search-focused"); hideSearchSuggestions(); }, 150); });
+  let searchTimer = null;
+  searchInputEl.addEventListener("input", (e) => { clearTimeout(searchTimer); const val = e.target.value; updateSearchState(); renderSuggestions(val); searchTimer = setTimeout(() => { state.searchQuery = val.trim(); fetchData(); }, 200); });
+  searchInputEl.addEventListener("keydown", (e) => {
+    const isOpen = !searchAutocompleteDropdownEl.classList.contains("hidden");
+    if (e.key === "ArrowDown") { if (!isOpen) { renderSuggestions(searchInputEl.value); return; } e.preventDefault(); if (currentSuggestions.length > 0) { selectedSuggestionIndex = (selectedSuggestionIndex + 1) % currentSuggestions.length; updateSuggestionSelection(); } }
+    else if (e.key === "ArrowUp") { if (!isOpen) return; e.preventDefault(); if (currentSuggestions.length > 0) { selectedSuggestionIndex = (selectedSuggestionIndex - 1 + currentSuggestions.length) % currentSuggestions.length; updateSuggestionSelection(); } }
+    else if (e.key === "Enter") { if (isOpen && selectedSuggestionIndex >= 0 && currentSuggestions[selectedSuggestionIndex]) { e.preventDefault(); applySuggestion(currentSuggestions[selectedSuggestionIndex].token); } else { hideSearchSuggestions(); state.searchQuery = searchInputEl.value.trim(); fetchData(); } }
+    else if (e.key === "Escape") { if (isOpen) { e.preventDefault(); hideSearchSuggestions(); } }
+  });
+  return { hideSearchSuggestions, renderSuggestions };
+}
