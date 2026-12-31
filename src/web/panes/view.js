@@ -37,7 +37,7 @@ export function renderPaneChat(messages) {
     if (!text && tools.length === 0) continue;
     const side = role === "user" ? "user" : (role === "assistant" ? "assistant" : "system");
     const toolHtml = tools.map(t => `<div class="pane-tool-call"><span class="pane-tool-name">🔧 ${escapeHtml(t.name)}</span>${t.state ? ` <span class="pane-tool-state">${escapeHtml(t.state)}</span>` : ""}${t.summary ? `<div class="pane-tool-summary">${escapeHtml(t.summary)}</div>` : ""}${t.output ? `<div class="pane-tool-out">${escapeHtml(String(t.output).replace(/\s+/g," ").slice(0,220))}</div>` : ""}</div>`).join("");
-    out.push(`<div class="pane-chat-msg pane-chat-${side}"><div class="pane-chat-role">${escapeHtml(role)}</div>${text ? `<div class="pane-chat-text">${escapeHtml(text).slice(0,4000)}</div>` : ""}${toolHtml}</div>`);
+    out.push(`<div class="pane-chat-msg pane-chat-${side}"><div class="pane-chat-role">${escapeHtml(role)}</div>${text ? `<div class="pane-chat-text">${escapeHtml((text || '').slice(0,4000))}</div>` : ""}${toolHtml}</div>`);
   }
   return out.length ? out.join("") : '<div class="pane-chat-empty">(no visible messages)</div>';
 }

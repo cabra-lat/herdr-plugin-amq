@@ -5374,6 +5374,8 @@ html[data-theme="dark"] .loading-bar::after { background: var(--primary-blue, #8
   .thread-card { margin: 8px; }
   .md-content, .thread-card-body { overflow-wrap: anywhere; word-break: break-word; }
   .detail-header { flex-wrap: wrap; gap: 8px; }
+  /* prevent iOS input focus auto-zoom */
+  input, select, textarea, .quick-reply-box textarea, .sheet-dispatch-textarea, .pane-chat-input, .search-bar input { font-size: 16px !important; }
 }
 @media (max-width: 540px) {
   .app-header { height: auto; min-height: 56px; padding: 8px 10px; gap: 8px; flex-wrap: wrap; align-items: center; }
