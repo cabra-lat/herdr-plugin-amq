@@ -15,6 +15,13 @@ import { wireGlobals } from './ui.js?v=1';
   const setLocale = i18n?.setLocale || (() => false);
   const applyTranslations = i18n?.applyTranslations || (() => {});
   const panesStore = createStore({ panes: [], focus: null, lines: 40 });
+  function cacheGet(key) {
+    try { const raw = localStorage.getItem('agmail:'+key); if (!raw) return null; const v = JSON.parse(raw); if (!v || !v.t) return null; if (Date.now() - v.t > 5*60*1000) return null; return v.data; } catch { return null; }
+  }
+  function cacheSet(key, data) {
+    try { localStorage.setItem('agmail:'+key, JSON.stringify({ t: Date.now(), data })); } catch {}
+  }
+
   async function fetchBriefs() { /* TODO */ }
   async function fetchCoordinatorDoorbellSettings() { /* TODO */ }
   function attachTemplate() { /* TODO */ }
@@ -550,9 +557,11 @@ import { wireGlobals } from './ui.js?v=1';
 
   async function fetchAgents() {
     try {
+      const cached = cacheGet('agents'); if (cached && Array.isArray(cached) && !state.agents.length) { state.agents = cached; renderAccountDropdown(cached); renderPresenceList(cached); populateComposeDropdowns(cached); }
       const res = await fetch("/api/agents");
       const list = await res.json();
       state.agents = list;
+       cacheSet('agents', list);
        renderAccountDropdown(list);
        renderPresenceList(list);
        if (state.currentView === "panes") renderPaneCards();
