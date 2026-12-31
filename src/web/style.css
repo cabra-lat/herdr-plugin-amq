@@ -5375,14 +5375,14 @@ html[data-theme="dark"] .loading-bar::after { background: var(--primary-blue, #8
   .mail-toolbar { flex-wrap: wrap; height: auto; gap: 8px; padding: 8px; }
   .toolbar-left, .toolbar-right { flex-wrap: wrap; gap: 6px; }
   .md-content, .thread-card-body { overflow-wrap: anywhere; word-break: break-word; }
-  .detail-header-actions { flex-wrap: wrap; gap: 8px; }
+  .detail-header-actions { flex-wrap: nowrap; gap: 8px; }
   /* prevent iOS input focus auto-zoom */
   input, select, textarea, .quick-reply-box textarea, .sheet-dispatch-textarea, .pane-chat-input, .search-bar input { font-size: 16px !important; }
 }
 @media (max-width: 540px) {
   .thread-card-header { flex-wrap: wrap; align-items: flex-start; }
-  .thread-card-header-left { min-width: 0; width: 100%; }
-  .thread-card-date { margin-left: auto; }
+  .thread-card-header-left { min-width: 0; flex: 1 1 220px; }
+  .thread-card-date { margin-left: auto; white-space: nowrap; }
 }
 
 @media (max-width: 540px) { .sheet-dispatch-row { grid-template-columns: 1fr; } }
