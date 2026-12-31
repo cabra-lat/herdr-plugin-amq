@@ -595,12 +595,17 @@ import { createInitialState } from './state.js?v=1';
       const params = new URLSearchParams({
         account: state.activeAccount,
         persona: currentPersona,
-        folder: state.searchQuery ? "all" : (state.activeFolder === "starred" ? "inbox" : state.activeFolder),
+        folder: state.searchQuery ? "all" : (state.activeFolder === "starred" ? "all" : state.activeFolder),
         query: state.searchQuery,
         page: String(state.page),
         pageSize: String(state.pageSize),
         paginate: "true",
       });
+      if (state.activeFolder === "starred") {
+        const ids = [...state.starredIds].slice(0, 500);
+        if (ids.length) params.set("ids", ids.join(","));
+        else { state.items = []; state.total = 0; state.page = 1; state.totalPages = 1; renderList(); hideMailLoading(); return; }
+      }
 
       const res = await fetch(`${endpoint}?${params}`);
       setMailLoadingStage('Loading… received response');

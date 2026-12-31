@@ -1211,7 +1211,8 @@ export function startWebServer({
       const pageSize = url.searchParams.get("pageSize") ? parseInt(url.searchParams.get("pageSize"), 10) : 50;
       const paginate = url.searchParams.get("paginate") === "true" || page !== undefined;
 
-      const msgs = loadAllMessages(amqRoot, { account, folder, query, persona, page, pageSize, paginate });
+      const ids = (url.searchParams.get("ids") || "").split(",").map(x=>x.trim()).filter(Boolean);
+      const msgs = loadAllMessages(amqRoot, { account, folder, query, persona, page, pageSize, paginate, ids });
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(msgs));
       return;
@@ -1226,7 +1227,8 @@ export function startWebServer({
       const pageSize = url.searchParams.get("pageSize") ? parseInt(url.searchParams.get("pageSize"), 10) : 50;
       const paginate = url.searchParams.get("paginate") === "true" || page !== undefined;
 
-      const threads = loadThreads(amqRoot, { account, folder, query, persona, page, pageSize, paginate });
+      const ids = (url.searchParams.get("ids") || "").split(",").map(x=>x.trim()).filter(Boolean);
+      const threads = loadThreads(amqRoot, { account, folder, query, persona, page, pageSize, paginate, ids });
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify(threads));
       return;

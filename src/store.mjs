@@ -537,6 +537,7 @@ export function loadAllMessages(
     page = 1,
     pageSize = 50,
     paginate = false,
+    ids = null,
   } = {}
 ) {
   if (!amqRoot || !fs.existsSync(amqRoot)) return paginate ? { items: [], total: 0, page: 1, pageSize: 50, totalPages: 1 } : [];
@@ -640,11 +641,13 @@ export function loadThreads(
     page = 1,
     pageSize = 50,
     paginate = false,
+    ids = null,
   } = {}
 ) {
   const msgs = loadAllMessages(amqRoot, { account, folder: "all", query: "", persona, paginate: false });
   const threadMap = new Map();
 
+  const idSet = Array.isArray(ids) && ids.length ? new Set(ids) : null;
   for (const m of msgs) {
     const threadId = m.thread || m.id;
     if (!threadMap.has(threadId)) {
@@ -675,7 +678,11 @@ export function loadThreads(
     }
   }
 
-  let threads = Array.from(threadMap.values()).map((t) => {
+  let threads = Array.from(threadMap.values());
+  if (idSet) {
+    threads = threads.filter((t) => idSet.has(t.threadId) || t.messages.some((m) => idSet.has(m.id)));
+  }
+  threads = threads.map((t) => {
     t.messages.sort((a, b) => {
       const timeA = a.created ? new Date(a.created).getTime() : 0;
       const timeB = b.created ? new Date(b.created).getTime() : 0;
