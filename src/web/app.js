@@ -18,10 +18,7 @@ import { createInitialState } from './state.js?v=1';
   boardStore.subscribe(() => { if (state.currentView === 'board') renderBoard(); renderCoordinatorMetrics(); });
   const state = createInitialState();
 
-  function getActiveSender(selected = "") {
-    if (state.activeAccount === "all") return "user";
-    return selected || state.activeAccount || state.activePersona || "user";
-  }
+  function getActiveSender(selected = "") { return getActiveSenderView(state, selected); }
 
   // DOM Elements
   const mailListEl = document.getElementById("mail-list");

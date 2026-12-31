@@ -1,3 +1,8 @@
+export function getActiveSender(state, selected = "") {
+  if (state.activeAccount === "all") return "user";
+  return selected || state.activeAccount || state.activePersona || "user";
+}
+
 import { escapeHtml } from './util.js?v=1';
 import { patchList } from './patch.js?v=1';
 
