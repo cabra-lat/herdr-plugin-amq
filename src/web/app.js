@@ -29,13 +29,23 @@ import { createInitialState } from './state.js?v=1';
   const mailLoadingWrap = document.getElementById("mail-loading-wrap");
   const mailLoadingLabel = document.getElementById("mail-loading-label");
   let mailLoadingTimer = null;
-  function showMailLoading() {
+  let mailLoadingStage = 'Loading…';
+  function showMailLoading(stage) {
+    if (stage) mailLoadingStage = stage;
     mailLoadingWrap?.classList.remove('hidden');
-    const started = Date.now();
-    const tick = () => { if (mailLoadingLabel) mailLoadingLabel.textContent = `Loading… ${Math.floor((Date.now()-started)/1000)}s`; };
-    tick();
-    clearInterval(mailLoadingTimer);
-    mailLoadingTimer = setInterval(tick, 1000);
+    if (!mailLoadingTimer) {
+      const started = Date.now();
+      const tick = () => { if (mailLoadingLabel) mailLoadingLabel.textContent = `${mailLoadingStage} (${Math.floor((Date.now()-started)/1000)}s)`; };
+      tick();
+      mailLoadingTimer = setInterval(tick, 1000);
+    } else if (mailLoadingLabel) {
+      // keep timer running, stage will be picked up on next tick
+    }
+  }
+  function setMailLoadingStage(stage) { mailLoadingStage = stage; }
+  function hideMailLoading() {
+    clearInterval(mailLoadingTimer); mailLoadingTimer = null; mailLoadingStage = 'Loading…';
+    mailLoadingWrap?.classList.add('hidden');
   }
   function hideMailLoading() {
     clearInterval(mailLoadingTimer); mailLoadingTimer = null;
@@ -579,14 +589,13 @@ import { createInitialState } from './state.js?v=1';
     }
     fetchInFlight = true;
     try {
+      showMailLoading('Loading… requesting');
       const endpoint = state.viewMode === "threads" ? "/api/threads" : "/api/messages";
       const currentPersona = getActiveSender();
       const params = new URLSearchParams({
         account: state.activeAccount,
         persona: currentPersona,
-        // Starred is a local, read-only view over both inbox and sent mail.
-        // Fetch all folders, then filter against the local star set in renderList().
-        folder: state.searchQuery || state.activeFolder === "starred" ? "all" : state.activeFolder,
+        folder: state.searchQuery ? "all" : (state.activeFolder === "starred" ? "inbox" : state.activeFolder),
         query: state.searchQuery,
         page: String(state.page),
         pageSize: String(state.pageSize),
@@ -594,6 +603,7 @@ import { createInitialState } from './state.js?v=1';
       });
 
       const res = await fetch(`${endpoint}?${params}`);
+      setMailLoadingStage('Loading… received response');
       const data = await res.json();
       if (data && typeof data === "object" && "items" in data) {
         state.mailError = null;
@@ -607,10 +617,13 @@ import { createInitialState } from './state.js?v=1';
         state.page = 1;
         state.totalPages = 1;
       }
+      setMailLoadingStage(`Loading… rendering ${(state.items||[]).length} items`);
       renderList();
+      hideMailLoading();
     } catch (e) {
       state.mailError = e.message || "unknown error";
       renderList();
+      hideMailLoading();
     } finally {
       fetchInFlight = false;
       if (fetchTrailing) {
