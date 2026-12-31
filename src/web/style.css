@@ -5229,7 +5229,7 @@ html[data-theme="dark"] ::placeholder {
    mailbox. A left border in the warning colour is the cheapest honest signal that
    this is a different KIND of setting, and it costs three lines. */
 .settings-template-group {
-  border-left: 3px solid var(--warn, #b26a00);
+  border-left: 3px solid #b06000;
   padding-left: 12px;
 }
 
@@ -5242,9 +5242,9 @@ html[data-theme="dark"] ::placeholder {
   resize: vertical;
   padding: 8px 10px;
   border-radius: 6px;
-  border: 1px solid var(--border, #3a3f4b);
-  background: var(--bg-elevated, #1b1e24);
-  color: inherit;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-main);
 }
 
 .template-editor-vocabulary {
@@ -5259,15 +5259,15 @@ html[data-theme="dark"] ::placeholder {
   font-size: 11px;
   padding: 3px 8px;
   border-radius: 999px;
-  border: 1px solid var(--border, #3a3f4b);
-  background: var(--bg-elevated, #1b1e24);
-  color: var(--text-muted, #9aa0aa);
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  color: var(--text-muted);
   cursor: pointer;
 }
 
 .template-variable-chip:hover {
-  border-color: var(--accent, #4a8cff);
-  color: var(--text, #e6e8eb);
+  border-color: var(--primary-blue);
+  color: var(--primary-blue);
 }
 
 .template-editor-status {
