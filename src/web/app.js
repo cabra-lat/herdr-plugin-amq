@@ -564,76 +564,7 @@ import { createInitialState } from './state.js?v=1';
   // Measured on the live dashboard: /api/threads?account=all takes 27-34 SECONDS, because
   // loadThreads calls loadAllMessages with account "all", scans every agent maildir, and
   // groups every message in JS with paginate disabled. A single concrete account is 3.8-4.1s.
-  // There are 16,392 message files under agents/.
-  //
-  // The SSE channel calls fetchData on EVERY event, with no debounce and no in-flight guard,
-  // so while one 30-second scan is running every arriving event starts another. The browser
-  // then holds several concurrent 30-second requests, which is what a reader experiences as
-  // the page hanging or reloading when they scroll.
-  //
-  // The fix bounds it to ONE scan at a time and remembers that another was wanted, so a burst
-  // of events costs one extra scan rather than one per event. It does not make the scan
-  // cheaper - that is server-side work and it is not this card - it stops the pile-up, which
-  // is the part that makes the number unbounded.
-  let fetchInFlight = false;
-  let fetchTrailing = false;
-  async function fetchData() {
-    if (fetchInFlight) {
-      // A refresh is already running and its result will be stale the moment it lands. Record
-      // that ONE more is owed and return, rather than joining the pile-up.
-      fetchTrailing = true;
-      return;
-    }
-    fetchInFlight = true;
-    try {
-      showMailLoading('Loading… requesting');
-      const endpoint = state.viewMode === "threads" ? "/api/threads" : "/api/messages";
-      const currentPersona = getActiveSender();
-      const params = new URLSearchParams({
-        account: state.activeAccount,
-        persona: currentPersona,
-        folder: state.searchQuery ? "all" : (state.activeFolder === "starred" ? "all" : state.activeFolder),
-        query: state.searchQuery,
-        page: String(state.page),
-        pageSize: String(state.pageSize),
-        paginate: "true",
-      });
-      if (state.activeFolder === "starred") {
-        const ids = [...state.starredIds].slice(0, 500);
-        if (ids.length) params.set("ids", ids.join(","));
-        else { state.items = []; state.total = 0; state.page = 1; state.totalPages = 1; renderList(); hideMailLoading(); return; }
-      }
-
-      const res = await fetch(`${endpoint}?${params}`);
-      setMailLoadingStage('Loading… received response');
-      const data = await res.json();
-      if (data && typeof data === "object" && "items" in data) {
-        state.mailError = null;
-        state.items = data.items || [];
-        state.total = data.total || 0;
-        state.page = data.page || 1;
-        state.totalPages = data.totalPages || 1;
-      } else {
-        state.items = Array.isArray(data) ? data : [];
-        state.total = state.items.length;
-        state.page = 1;
-        state.totalPages = 1;
-      }
-      setMailLoadingStage(`Loading… rendering ${(state.items||[]).length} items`);
-      renderList();
-      hideMailLoading();
-    } catch (e) {
-      state.mailError = e.message || "unknown error";
-      renderList();
-      hideMailLoading();
-    } finally {
-      fetchInFlight = false;
-      if (fetchTrailing) {
-        fetchTrailing = false;
-        fetchData();
-      }
-    }
-  }
+  const fetchData = createFetchData({ state, getActiveSender, renderList, showMailLoading, setMailLoadingStage, hideMailLoading });
 
   // ─── Google Account Dropdown ────────────────────────────────────────────────
 

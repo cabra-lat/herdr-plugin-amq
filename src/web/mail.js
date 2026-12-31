@@ -664,3 +664,58 @@ export function findMessageById(state, id) {
   }
   return null;
 }
+
+export function createFetchData(deps) {
+  const { state, getActiveSender, renderList, showMailLoading, setMailLoadingStage, hideMailLoading } = deps;
+  let fetchInFlight = false;
+  let fetchTrailing = false;
+  async function fetchData() {
+    if (fetchInFlight) { fetchTrailing = true; return; }
+    fetchInFlight = true;
+    try {
+      showMailLoading('Loading… requesting');
+      const endpoint = state.viewMode === "threads" ? "/api/threads" : "/api/messages";
+      const currentPersona = getActiveSender();
+      const params = new URLSearchParams({
+        account: state.activeAccount,
+        persona: currentPersona,
+        folder: state.searchQuery ? "all" : (state.activeFolder === "starred" ? "all" : state.activeFolder),
+        query: state.searchQuery,
+        page: String(state.page),
+        pageSize: String(state.pageSize),
+        paginate: "true",
+      });
+      if (state.activeFolder === "starred") {
+        const ids = [...state.starredIds].slice(0, 500);
+        if (ids.length) params.set("ids", ids.join(","));
+        else { state.items = []; state.total = 0; state.page = 1; state.totalPages = 1; renderList(); hideMailLoading(); return; }
+      }
+      const res = await fetch(`${endpoint}?${params}`);
+      setMailLoadingStage('Loading… received response');
+      const data = await res.json();
+      if (data && typeof data === "object" && "items" in data) {
+        state.mailError = null;
+        state.items = data.items || [];
+        state.total = data.total || 0;
+        state.page = data.page || 1;
+        state.totalPages = data.totalPages || 1;
+      } else {
+        state.items = Array.isArray(data) ? data : [];
+        state.total = state.items.length;
+        state.page = 1;
+        state.totalPages = 1;
+      }
+      setMailLoadingStage(`Loading… rendering ${(state.items||[]).length} items`);
+      renderList();
+      hideMailLoading();
+    } catch (e) {
+      state.mailError = e.message || "unknown error";
+      renderList();
+      hideMailLoading();
+    } finally {
+      fetchInFlight = false;
+      if (fetchTrailing) { fetchTrailing = false; fetchData(); }
+    }
+  }
+  return fetchData;
+}
