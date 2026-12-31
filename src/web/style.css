@@ -5363,10 +5363,10 @@ html[data-theme="dark"] .loading-bar::after { background: var(--primary-blue, #8
 
 /* mobile hardening */
 @media (max-width: 768px) {
-  .app-header { flex-wrap: wrap; height: auto; min-height: 56px; padding: 8px 10px; gap: 8px; }
-  .header-left { flex: 1 1 auto; min-width: 0; }
-  .header-center { order: 3; width: 100%; max-width: none; padding: 0; }
-  .header-right { flex: 0 0 auto; gap: 6px; }
+  .app-header { flex-wrap: wrap; height: auto; min-height: 56px; padding: 8px 10px; gap: 8px; align-items: center; }
+  .header-left { flex: 0 0 auto; min-width: 0; }
+  .header-center { order: 0; flex: 1 1 220px; width: auto; max-width: none; padding: 0; min-width: 0; }
+  .header-right { flex: 0 0 auto; gap: 6px; margin-left: auto; }
   .brand-name { display: none; }
   .search-shortcut { display: none; }
   .mail-toolbar { flex-wrap: wrap; height: auto; gap: 8px; padding: 8px; }
