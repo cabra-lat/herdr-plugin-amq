@@ -69,10 +69,6 @@ import { wireGlobals } from './ui.js?v=1';
     clearInterval(mailLoadingTimer); mailLoadingTimer = null; mailLoadingStage = 'Loading…';
     mailLoadingWrap?.classList.add('hidden');
   }
-  function hideMailLoading() {
-    clearInterval(mailLoadingTimer); mailLoadingTimer = null;
-    mailLoadingWrap?.classList.add('hidden');
-  }
   const mailListViewEl = document.getElementById("mail-list-view");
   const mailDetailViewEl = document.getElementById("mail-detail-view");
   const contentSplitterEl = document.getElementById("splitter-view");
