@@ -5394,6 +5394,9 @@ html[data-theme="dark"] .loading-bar::after { background: var(--primary-blue, #8
   .thread-card-header { flex-wrap: wrap; align-items: flex-start; }
   .thread-card-header-left { min-width: 0; flex: 1 1 220px; }
   .thread-card-date { margin-left: auto; white-space: nowrap; }
+  .sheet-msg-header { flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+  .sheet-msg-header-left { min-width: 0; flex: 1 1 220px; }
+  .sheet-msg-date { margin-left: auto; white-space: nowrap; }
 }
 
 @media (max-width: 540px) { .sheet-dispatch-row { grid-template-columns: 1fr; } }
