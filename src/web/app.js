@@ -1124,6 +1124,70 @@ import { createInitialState } from './state.js?v=1';
     }
   }
 
+  function getSearchSuggestions(inputVal) { return getSearchSuggestionsView(inputVal, { state, getActiveSender }); }
+
+  function renderList() { return renderListView({ state, t, escapeHtml, mailListEl, pageInfoEl, prevPageBtn, nextPageBtn, filterInfoEl, getActiveSender, renderThreadList, renderFlatList }); }
+
+  function renderThreadList(threads) {
+    return renderThreadListView(threads, { state, formatTimestamp, highlightTerms, mailListEl, openThread, attachStarListeners, renderList });
+  }
+
+  function renderFlatList(messages) {
+    return renderFlatListView(messages, { state, formatTimestamp, highlightTerms, mailListEl, openSingleMessage, attachStarListeners, renderList });
+  }
+
+  function attachStarListeners() { return attachStarListenersView({ state, mailListEl, renderList }); }
+
+  function syncSelectedMailRow() { return syncSelectedMailRowView({ state, mailListEl }); }
+
+  function showMessageDetail() { return showMessageDetailView({ state, contentSplitterEl, mailDetailViewEl, threadMessagesListEl, syncSelectedMailRow }); }
+
+  function hideMessageDetail(restoreFocus = false) { return hideMessageDetailView({ state, contentSplitterEl, mailDetailViewEl, mailListEl }, restoreFocus); }
+
+  async function markMessageRead(message) { return markMessageReadView(message, { state, renderList }); }
+
+  function markThreadRead(messages) { return markThreadReadView(messages, { markMessageRead }); }
+
+  function mailDeps() {
+    return { state, detailSubjectEl, detailThreadBadgeEl, threadMessagesListEl, quickReplyTextEl, smartRepliesChipsEl, escapeHtml, highlightTerms, renderMarkdown, renderAttachmentsSection, renderMessageSourceTools, wireMessageSourceTools, getContextualSmartReplies, markThreadRead, showMessageDetail, markMessageRead };
+  }
+
+  function openThread(thread) { return openThreadView(thread, mailDeps()); }
+
+  function openSingleMessage(msg) { return openSingleMessageView(msg, mailDeps()); }
+
+  // Expand / collapse all cards in thread
+  let allExpanded = false;
+  expandCollapseBtn.addEventListener("click", () => {
+    allExpanded = !allExpanded;
+    threadMessagesListEl.querySelectorAll(".thread-card").forEach((card) => {
+      if (allExpanded) {
+        card.classList.remove("collapsed");
+        card.classList.add("expanded");
+      } else {
+        card.classList.add("collapsed");
+        card.classList.remove("expanded");
+      }
+    });
+  });
+
+  // ─── Markdown Renderer ──────────────────────────────────────────────────────
+
+  function renderMessageSourceTools(message) { return renderMessageSourceToolsView(message, { t, getActiveSender }); }
+  function wireMessageSourceTools(container) { return wireMessageSourceToolsView(container, { t, getActiveSender }); }
+  function renderAttachmentsSection(attachments) { return renderAttachmentsSectionView(attachments); }
+
+  function updateSearchState() {
+    const val = searchInputEl.value.trim();
+    if (val.length > 0) {
+      headerSearchContainer.classList.add("has-query");
+      clearSearchBtn.classList.remove("hidden");
+    } else {
+      headerSearchContainer.classList.remove("has-query");
+      clearSearchBtn.classList.add("hidden");
+    }
+  }
+
   function getSearchSuggestions(inputVal) {
     const isTrailingSpace = (inputVal || "").endsWith(" ");
     const parts = (inputVal || "").split(/\s+/).filter(Boolean);
