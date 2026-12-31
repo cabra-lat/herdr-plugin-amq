@@ -4043,31 +4043,22 @@ mark.search-highlight {
 
   /* Mail rows stacked for touch friendliness */
   .mail-row {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "star sender date"
+      "star subject subject";
+    align-items: center;
+    gap: 4px 8px;
     height: auto;
     min-height: 54px;
     padding: 10px 14px;
-    flex-wrap: wrap;
-    gap: 4px;
   }
 
-  .mail-sender {
-    width: auto;
-    max-width: 60%;
-    font-size: 13.5px;
-  }
-
-  .mail-date {
-    margin-left: auto;
-    width: auto;
-  }
-
-  .mail-subject-wrap {
-    width: 100%;
-    margin-left: 0;
-    padding-left: 44px;
-    box-sizing: border-box;
-    min-width: 0;
-  }
+  .mail-row-actions { grid-area: star; grid-row: 1 / span 2; margin: 0; }
+  .mail-sender { grid-area: sender; width: auto; min-width: 0; max-width: none; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mail-date { grid-area: date; margin-left: auto; width: auto; }
+  .mail-subject-wrap { grid-area: subject; width: auto; margin-left: 0; padding: 0; box-sizing: border-box; min-width: 0; overflow: hidden; }
 
   /* Compose modal responsive */
   .compose-modal {
