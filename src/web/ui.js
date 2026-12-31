@@ -326,4 +326,3 @@ export function setupContextMenu(deps) {
     if (registerAgentBackdrop) registerAgentBackdrop.classList.add("hidden");
   }
 
-}
