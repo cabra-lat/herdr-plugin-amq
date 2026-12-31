@@ -1139,6 +1139,12 @@ body.sidebar-collapsed .app-sidebar {
   color: var(--primary-blue);
   padding: 3px 8px;
   border-radius: 12px;
+  min-width: 0;
+  max-width: min(30vw, 260px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
 }
 
 .detail-body-wrapper {
@@ -1275,6 +1281,11 @@ body.sidebar-collapsed .app-sidebar {
   font-size: 13.5px;
   resize: vertical;
   outline: none;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  display: block;
 }
 
 .quick-reply-box textarea:focus {
