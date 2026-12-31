@@ -720,6 +720,7 @@ body.sidebar-collapsed .app-sidebar {
   font-size: 11px;
   color: var(--text-secondary);
 }
+.pane-card-header .presence-status-pill { flex: 0 0 auto; white-space: nowrap; }
 .pane-card-output {
   margin: 0;
   padding: 10px;
@@ -4084,6 +4085,7 @@ mark.search-highlight {
   .compose-form { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .compose-textarea-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .compose-textarea-wrap textarea { flex: 1; min-height: 140px; resize: none; }
+  .compose-modal .compose-header { border-radius: 0; }
 
   /* Agent modal responsive — both normal and wide variant */
   .agent-modal-card,

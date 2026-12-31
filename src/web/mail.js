@@ -174,7 +174,7 @@ export function openThread(thread, deps) {
             <div class="thread-card-date">${dateStr}</div>
           </div>
           <div class="thread-card-body">
-            <div style="font-size:12px;color:#5f6368;margin-bottom:12px;">
+            <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">
               <span>from: <strong>${m.from}</strong> (${prof.role}) &lt;${m.from}@amq&gt;</span> •
               <span>to: ${toStr}</span> •
               <span>date: ${dateStr}</span>
@@ -241,7 +241,7 @@ export function openSingleMessage(msg, deps) {
           <div class="thread-card-date">${dateStr}</div>
         </div>
         <div class="thread-card-body">
-          <div style="font-size:12px;color:#5f6368;margin-bottom:12px;">
+          <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;">
             <span>from: <strong>${msg.from}</strong> (${prof.role}) &lt;${msg.from}@amq&gt;</span> •
             <span>to: ${toStr}</span> •
             <span>date: ${dateStr}</span>
