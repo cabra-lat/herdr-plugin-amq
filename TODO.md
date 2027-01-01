@@ -48,3 +48,29 @@
 - Small commits, `npm run check` green each batch item.
 - No blind full rewrite; migrate one component at a time.
 - Prefer DOM patching over `innerHTML = ...` for live-updating views.
+
+
+## Long-term goals / milestones
+
+### M1 — Reliable mobile dashboard (now)
+- [x] Mobile layout hardening + screenshot journey script (`tools/ui-snap.sh`).
+- [x] Fix board/panes/metrics mobile spacer (hide mail-view-section when not in mail).
+- [ ] Verify on real phone (tunnel): inbox, open thread, reply, board, panes, metrics.
+- [ ] Reduce initial payload/parse cost on slow tunnel (cache + smaller first page + lazy detail).
+
+### M2 — Doorbell/notification refactor
+- [ ] Define single doorbell contract: source (AMQ inbox/board/coordinator) -> policy (when to notify) -> delivery (opencode-session/herdr/none) -> UI signal.
+- [ ] Separate "delivery" from "notification policy" (policy in AGENTS/project config; delivery in bridge backend).
+- [ ] Make bridge state/health observable in dashboard (last scan, last delivery, last error, per-agent reason).
+- [ ] Dedupe/throttle rules explicit + testable (no duplicate doorbells, no wake on self/no-op, blocked-agent escalation).
+- [ ] Add tests for opencode-session doorbell path (busy/idle/offline, prompt payload, failure fallback).
+
+### M3 — Dashboard architecture cleanup
+- [ ] Finish app.js decomposition (B1/B5/C1/C3-C5): store-driven mail/board/metrics, thin bootstrap.
+- [ ] E2E smoke: load inbox, open thread, send reply, switch board/panes/metrics, mobile viewport.
+- [ ] Remove dead code paths/duplicate handlers left from refactor.
+
+### M4 — Swarm operations
+- [ ] Fleet up/status/health in one view (sessions, bridge, stale heartbeats, blocked tasks).
+- [ ] Clear operator actions: wake agent, reassign, mark blocked, open thread/task.
+- [ ] Persisted UI preferences + cached snapshots per account/view for fast reconnect.
