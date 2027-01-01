@@ -287,7 +287,7 @@ export async function renderSheetTransmissions(task, deps) {
           <div class="sheet-msg-date">${dateStr}</div>
         </div>
         <div class="sheet-msg-body" style="display:${isLatest ? "block" : "none"};">
-          <div style="font-size:11.5px;color:#5f6368;margin-bottom:8px;">
+          <div style="font-size:11.5px;color:var(--text-secondary);margin-bottom:8px;">
             <span>De: <strong>${escapeHtml(m.from || "")}</strong> (${escapeHtml(prof.role)}) &lt;${escapeHtml(m.from || "")}@amq&gt;</span> •
             <span>Para: ${escapeHtml(toStr)}</span> •
             <span>${dateStr}</span>
