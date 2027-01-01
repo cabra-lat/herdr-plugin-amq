@@ -35,7 +35,7 @@ export function renderThreadList(threads, deps) {
           <div class="mail-row-actions">
             <button class="star-btn ${isStarred ? "starred" : ""}" data-star-id="${t.threadId}" title="Star thread">${isStarred ? "★" : "☆"}</button>
           </div>
-          <div class="mail-sender" title="${senders}"><span>${sendersHighlighted}</span> ${countSuffix}</div>
+          <div class="mail-sender" title="${escapeHtml(senders)}"><span>${sendersHighlighted}</span> ${countSuffix}</div>
           <div class="mail-subject-wrap">
             <span class="mail-subject">${subjectHighlighted}</span>
             <span class="mail-snippet">: ${snippetHighlighted}</span>
@@ -292,7 +292,7 @@ export function renderFlatList(messages, deps) {
           <div class="mail-row-actions">
             <button class="star-btn ${isStarred ? "starred" : ""}" data-star-id="${msg.id}" title="Star message">${isStarred ? "★" : "☆"}</button>
           </div>
-          <div class="mail-sender" title="${msg.from || "unknown"}">${senderHighlighted}</div>
+          <div class="mail-sender" title="${escapeHtml(msg.from || "unknown")}">${senderHighlighted}</div>
           <div class="mail-subject-wrap">
             <span class="mail-subject">${subjectHighlighted}</span>
             <span class="mail-snippet">: ${snippetHighlighted}</span>
@@ -353,6 +353,11 @@ export function wireMessageSourceTools(container, deps = {}) {
     const t = deps.t || ((k) => k);
     const getActiveSender = deps.getActiveSender || (() => 'user');
     if (!container) return;
+    container.querySelectorAll(".attachment-lightbox-trigger").forEach((el) => {
+      const open = () => { if (typeof openImageLightbox === 'function') openImageLightbox(el.dataset.lightboxUrl || '', el.dataset.lightboxName || ''); };
+      el.addEventListener("click", open);
+      el.addEventListener("keydown", (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); } });
+    });
     container.querySelectorAll(".msg-raw-copy").forEach((btn) => {
       btn.addEventListener("click", async (ev) => {
         ev.preventDefault();
@@ -409,7 +414,7 @@ export function renderAttachmentsSection(attachments) {
         } else {
           const fileUrl = img.url || `/api/file?path=${encodeURIComponent(img.path)}`;
           html += `
-            <div class="attachment-image-card" onclick="openImageLightbox('${fileUrl}', '${escapeHtml(img.name)}')">
+            <div class="attachment-image-card attachment-lightbox-trigger" data-lightbox-url="${escapeHtml(fileUrl)}" data-lightbox-name="${escapeHtml(img.name)}" role="button" tabindex="0">
               <div class="attachment-thumb-wrap">
                 <img src="${fileUrl}" alt="${escapeHtml(img.name)}" loading="lazy" onerror="this.onerror=null;this.parentElement.innerHTML='<div class=\\'broken-img\\'>🖼️ ${escapeHtml(img.name)}</div>'">
               </div>
