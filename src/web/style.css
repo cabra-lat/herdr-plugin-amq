@@ -1058,7 +1058,7 @@ body.sidebar-collapsed .app-sidebar {
   gap: 4px;
   flex: 0 0 auto;
   min-width: 0;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .tag-badge {
@@ -5143,6 +5143,10 @@ html[data-theme="dark"] ::placeholder {
 @media (max-width: 768px) {
   #splitter-view[data-reading-layout] #back-to-list-btn {
     display: flex;
+  }
+  #mail-view-section:has(#splitter-view.detail-open) .category-tabs,
+  #mail-view-section:has(#splitter-view.detail-open) .mail-toolbar {
+    display: none;
   }
 
   #splitter-view[data-reading-layout="full"] .mail-detail-container {
