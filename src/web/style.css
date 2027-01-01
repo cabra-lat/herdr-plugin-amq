@@ -2094,7 +2094,8 @@ body.sidebar-collapsed .app-sidebar {
 }
 
 .attachment-image-card {
-  width: 130px;
+  width: min(130px, calc(50% - 6px));
+  max-width: 100%;
   border: 1px solid var(--border-color);
   border-radius: 8px;
   overflow: hidden;

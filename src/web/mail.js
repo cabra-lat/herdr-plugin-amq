@@ -139,7 +139,7 @@ export function markThreadRead(messages, deps) {
 }
 
 export function openThread(thread, deps) {
-  const { state, detailSubjectEl, detailThreadBadgeEl, threadMessagesListEl, quickReplyTextEl, smartRepliesChipsEl, escapeHtml, highlightTerms, renderMarkdown, renderAttachmentsSection, renderMessageSourceTools, wireMessageSourceTools, getContextualSmartReplies, markThreadRead, showMessageDetail } = deps;
+  const { state, detailSubjectEl, detailThreadBadgeEl, threadMessagesListEl, quickReplyTextEl, smartRepliesChipsEl, escapeHtml, highlightTerms, renderMarkdown, renderAttachmentsSection, renderMessageSourceTools, wireMessageSourceTools, getContextualSmartReplies, markThreadRead, showMessageDetail, t, getActiveSender } = deps;
   state.selectedThreadId = thread.threadId;
 
   if (state.searchQuery) {
@@ -161,7 +161,7 @@ export function openThread(thread, deps) {
     const renderedBody = renderMarkdown(m.body);
     const highlightedBody = state.searchQuery ? highlightTerms(renderedBody, state.searchQuery) : renderedBody;
     const attachmentsHtml = renderAttachmentsSection(m.attachments);
-    const sourceToolsHtml = renderMessageSourceTools(m);
+    const sourceToolsHtml = renderMessageSourceTools(m, { t, getActiveSender: () => (typeof getActiveSender === 'function' ? getActiveSender(state?.activePersona) : 'user') });
 
     html += `
         <div class="thread-card ${isLatest ? "expanded" : "collapsed"}" data-card-idx="${idx}" data-msg-id="${escapeHtml(m.id || "")}" data-msg-from="${escapeHtml(m.from || "")}">
@@ -188,7 +188,7 @@ export function openThread(thread, deps) {
   });
 
   threadMessagesListEl.innerHTML = html;
-  wireMessageSourceTools(threadMessagesListEl);
+  wireMessageSourceTools(threadMessagesListEl, { t, getActiveSender: () => (typeof getActiveSender === 'function' ? getActiveSender(state?.activePersona) : 'user') });
 
   threadMessagesListEl.querySelectorAll(".thread-card-header").forEach((header) => {
     header.addEventListener("click", () => {
@@ -212,7 +212,7 @@ export function openThread(thread, deps) {
 }
 
 export function openSingleMessage(msg, deps) {
-  const { state, detailSubjectEl, detailThreadBadgeEl, threadMessagesListEl, quickReplyTextEl, smartRepliesChipsEl, escapeHtml, highlightTerms, renderMarkdown, renderAttachmentsSection, renderMessageSourceTools, wireMessageSourceTools, getContextualSmartReplies, markMessageRead, showMessageDetail } = deps;
+  const { state, detailSubjectEl, detailThreadBadgeEl, threadMessagesListEl, quickReplyTextEl, smartRepliesChipsEl, escapeHtml, highlightTerms, renderMarkdown, renderAttachmentsSection, renderMessageSourceTools, wireMessageSourceTools, getContextualSmartReplies, markMessageRead, showMessageDetail, t, getActiveSender } = deps;
   state.selectedMessageId = msg.id;
 
   if (state.searchQuery) {
@@ -229,7 +229,7 @@ export function openSingleMessage(msg, deps) {
   const renderedBody = renderMarkdown(msg.body);
   const highlightedBody = state.searchQuery ? highlightTerms(renderedBody, state.searchQuery) : renderedBody;
   const attachmentsHtml = renderAttachmentsSection(msg.attachments);
-  const sourceToolsHtml = renderMessageSourceTools(msg);
+  const sourceToolsHtml = renderMessageSourceTools(msg, { t, getActiveSender: () => (typeof getActiveSender === 'function' ? getActiveSender(state?.activePersona) : 'user') });
 
   threadMessagesListEl.innerHTML = `
       <div class="thread-card expanded" data-msg-id="${escapeHtml(msg.id || "")}" data-msg-from="${escapeHtml(msg.from || "")}">
@@ -253,7 +253,7 @@ export function openSingleMessage(msg, deps) {
       </div>
     `;
 
-  wireMessageSourceTools(threadMessagesListEl);
+  wireMessageSourceTools(threadMessagesListEl, { t, getActiveSender: () => (typeof getActiveSender === 'function' ? getActiveSender(state?.activePersona) : 'user') });
   quickReplyTextEl.value = "";
 
   const replies = getContextualSmartReplies(msg.subject || "", msg.body || "", msg.kind || "");
@@ -329,8 +329,9 @@ export function getContextualSmartReplies(subject = "", body = "", kind = "") {
   return ["Ack, received and processing.","Understood, thank you.","Acknowledged, checking status."];
 }
 
-export function renderMessageSourceTools(message, deps) {
-    const { t, getActiveSender } = deps;
+export function renderMessageSourceTools(message, deps = {}) {
+    const t = deps.t || ((k) => k);
+    const getActiveSender = deps.getActiveSender || (() => 'user');
     if (!message || !message.id) return "";
     const account = encodeURIComponent(getActiveSender());
     const id = encodeURIComponent(message.id);
@@ -348,8 +349,9 @@ export function renderMessageSourceTools(message, deps) {
   // Delegated, because the message list is re-rendered wholesale on every fetch and a
   // per-button listener would be lost each time. One listener on the container, resolved by
   // data-msg-id at click time.
-export function wireMessageSourceTools(container, deps) {
-    const { t, getActiveSender } = deps;
+export function wireMessageSourceTools(container, deps = {}) {
+    const t = deps.t || ((k) => k);
+    const getActiveSender = deps.getActiveSender || (() => 'user');
     if (!container) return;
     container.querySelectorAll(".msg-raw-copy").forEach((btn) => {
       btn.addEventListener("click", async (ev) => {

@@ -1151,7 +1151,7 @@ import { wireGlobals } from './ui.js?v=1';
   function markThreadRead(messages) { return markThreadReadView(messages, { markMessageRead }); }
 
   function mailDeps() {
-    return { state, detailSubjectEl, detailThreadBadgeEl, threadMessagesListEl, quickReplyTextEl, smartRepliesChipsEl, escapeHtml, highlightTerms, renderMarkdown, renderAttachmentsSection, renderMessageSourceTools, wireMessageSourceTools, getContextualSmartReplies, markThreadRead, showMessageDetail, markMessageRead };
+    return { state, detailSubjectEl, detailThreadBadgeEl, threadMessagesListEl, quickReplyTextEl, smartRepliesChipsEl, escapeHtml, highlightTerms, renderMarkdown, renderAttachmentsSection, renderMessageSourceTools, wireMessageSourceTools, getContextualSmartReplies, markThreadRead, showMessageDetail, markMessageRead, t, getActiveSender };
   }
 
   function openThread(thread) { return openThreadView(thread, mailDeps()); }
