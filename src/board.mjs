@@ -3,6 +3,7 @@
  *
  * Parses and coordinates tasks from .opencode/bus/STATUS.md and local task state.
  * Supports columns:
+ *   - milestones  (Metas / long-term goals)
  *   - backlog     (Fila / queued tasks)
  *   - in_progress (Em Voo / claimed / active WIP)
  *   - blocked     (Bloqueios / hazards / awaiting verification)
@@ -42,7 +43,7 @@ export function findStatusFile(repoRoot) {
 // red arm that removed `queued` from this list still returned stage=queued, and no test
 // went red). It is a consolidation so the next stage cannot be added to three of four
 // lists, not a fix for cards going missing.
-const STAGE_DIRS_FOR_LOOKUP = ["backlog", "queued", "doing", "in_progress", "blocked", "done"];
+const STAGE_DIRS_FOR_LOOKUP = ["milestones", "backlog", "queued", "doing", "in_progress", "blocked", "done"];
 
 export function getBusDirectory(repoRoot, amqRoot) {
   if (process.env.AMQ_BUS_DIR) {
@@ -72,6 +73,7 @@ export function getBusDirectory(repoRoot, amqRoot) {
 }
 
 export const STAGE_DIRS = {
+  milestones: "milestones",
   backlog: "backlog",
   queued: "queued",
   in_progress: "doing",
@@ -86,7 +88,7 @@ export function ensureBusDirectories(busDir) {
   // turn has to live somewhere the board can count it as scheduled; without a directory
   // the status would be a word in a field with nowhere to go, which is the same defect as
   // a queued concept that only lives in a reason string.
-  const stages = ["backlog", "queued", "doing", "blocked", "done"];
+  const stages = ["milestones", "backlog", "queued", "doing", "blocked", "done"];
   for (const s of stages) {
     const d = path.join(busDir, s);
     if (!fs.existsSync(d)) {
@@ -504,6 +506,7 @@ export function loadBoard(repoRoot, amqRoot) {
   const seenIds = new Set();
 
   const stageScanMap = [
+    { dir: "milestones", stage: "milestones" },
     { dir: "backlog", stage: "backlog" },
     { dir: "queued", stage: "queued" },
     { dir: "doing", stage: "in_progress" },
@@ -572,6 +575,7 @@ export function loadBoard(repoRoot, amqRoot) {
   }
 
   const columns = {
+    milestones: [],
     backlog: [],
     queued: [],
     in_progress: [],

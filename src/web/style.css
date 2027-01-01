@@ -5454,3 +5454,4 @@ html[data-theme="dark"] .loading-bar::after { background: var(--primary-blue, #8
   .panes-back-btn { display: inline-flex; }
   .panes-chat-body { padding: 10px; }
 }
+.dot-milestone { background: #8e24aa; }

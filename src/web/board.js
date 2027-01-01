@@ -11,7 +11,9 @@ export function renderBoard(deps) {
     if (statBlockedEl) statBlockedEl.textContent = stats.blocked || 0;
     if (statDoneEl) statDoneEl.textContent = stats.done || 0;
 
-    if (colCountBacklog) colCountBacklog.textContent = columns.backlog.length;
+    const colCountMilestones = document.getElementById('col-count-milestones');
+  if (colCountMilestones) colCountMilestones.textContent = (columns.milestones||[]).length;
+  if (colCountBacklog) colCountBacklog.textContent = columns.backlog.length;
     if (colCountInProgress) colCountInProgress.textContent = columns.in_progress.length;
     if (colCountBlocked) colCountBlocked.textContent = columns.blocked.length;
     // Show the TRUE total, not what was returned. A header reading "25" on a board with
@@ -102,7 +104,8 @@ export function renderBoard(deps) {
           const isCustom = card.source === "custom";
           const sourceBadge = isEmVoo ? `<span class="kanban-source-badge badge-em-voo">Em Voo</span>` : isCustom ? `<span class="kanban-source-badge">Custom</span>` : "";
           let actionsHtml = "";
-          if (colName === "backlog") actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="in_progress" title="Move to Em Voo">Start ➡️</button>`;
+          if (colName === "milestones") { actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="backlog" title="Move to backlog">To backlog ➡️</button>`; actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="done" title="Milestone reached">✅ Reached</button>`; }
+          else if (colName === "backlog") actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="in_progress" title="Move to Em Voo">Start ➡️</button>`;
           else if (colName === "in_progress") { actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="backlog" title="Back to backlog">⬅️</button>`; actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="blocked" title="Mark Blocked">🛑</button>`; actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="done" title="Mark Done">✅</button>`; }
           else if (colName === "blocked") { actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="in_progress" title="Unblock: resume work in Em Voo">🚀 Resume</button>`; actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="done" title="Mark Done: close with proof">✅ Done</button>`; }
           else if (colName === "done") actionsHtml += `<button class="kanban-move-btn" data-move-id="${card.id}" data-target-col="in_progress" title="Reopen to Em Voo">↩️</button>`;
