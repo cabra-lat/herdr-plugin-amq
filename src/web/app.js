@@ -2006,6 +2006,12 @@ function setupPullToRefresh() {
     const ptrEl = document.getElementById("pull-to-refresh");
     const ptrLabel = document.getElementById("ptr-label");
     if (!ptrEl) return;
+    // Mobile: no pull-to-refresh gesture/button (confusing mid-scroll; refresh is via explicit view actions).
+    const isMobile = window.matchMedia("(max-width: 768px)").matches || ("ontouchstart" in window);
+    if (isMobile) {
+      ptrEl.style.display = "none";
+      return;
+    }
 
     let startY = 0;
     let currentY = 0;
