@@ -523,6 +523,7 @@ function normalizeDoorbellStats(taskStatsOrBacklog) {
   // instant, and that regression is not worth repeating for a prompt.
   stats.stalledCards = Array.isArray(raw.stalledCards) ? raw.stalledCards : [];
   stats.unknownLivenessCards = Array.isArray(raw.unknownLivenessCards) ? raw.unknownLivenessCards : [];
+  stats.topTasks = Array.isArray(raw.topTasks) ? raw.topTasks.slice(0, 3) : [];
   return stats;
 }
 
@@ -546,7 +547,13 @@ function buildRequiredDoorbellActions(handle, context) {
     actions.push(`Run: herdr-amq mail drain --me ${handle} --include-body --consume.`);
   }
   if (context.board.backlog > 0) {
-    actions.push(`Run: herdr-amq task drain --me ${handle}; claim with herdr-amq task next --me ${handle}.`);
+    const top = Array.isArray(context.board.topTasks) ? context.board.topTasks : [];
+    if (top.length > 0) {
+      const list = top.map((t) => `${t.id} (\"${String(t.title||'').slice(0,80)}\")`).join('; ');
+      actions.push(`Top executable card(s): ${list}. Claim one now: herdr-amq task claim <id> --me ${handle}.`);
+    } else {
+      actions.push(`Run: herdr-amq task drain --me ${handle}; claim with herdr-amq task next --me ${handle}.`);
+    }
   }
   // Only when a card of THIS agent's has actually stopped moving. This line used to
   // fire for every in-progress card regardless of state, which taught agents to read
@@ -1035,6 +1042,8 @@ export function runDoorbellPass({
     const ownerStall = stalledCardsForOwner(doorbellBoard, handle);
     taskStats.stalledCards = ownerStall.stalled;
     taskStats.unknownLivenessCards = ownerStall.unknown;
+    const topSource = (undeliveredTasks.length ? undeliveredTasks : backlogTasks);
+    taskStats.topTasks = topSource.slice(0, 3).map((t) => ({ id: t.id, title: t.title, status: t.status || "backlog" }));
 
     if (status === "idle" || status === "done") {
       const text = buildDoorbellPrompt(handle, undeliveredMsgs, taskStats, doorbellTemplate?.source || null);
