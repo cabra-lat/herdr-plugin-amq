@@ -1697,6 +1697,7 @@ import { wireGlobals } from './ui.js?v=1';
     if (!panesGridEl) return;
     renderPanesFocusBanner();
     const list = Array.isArray(panesStore.getState().panes) ? panesStore.getState().panes : [];
+    const focus = panesStore.getState().focus || "";
     const active = document.activeElement;
     const activeInputHandle = active?.dataset?.paneChatInput || null;
     const activeInputValue = activeInputHandle ? active.value : null;

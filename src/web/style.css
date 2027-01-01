@@ -5415,3 +5415,13 @@ html[data-theme="dark"] .loading-bar::after { background: var(--primary-blue, #8
 }
 
 @media (max-width: 540px) { .sheet-dispatch-row { grid-template-columns: 1fr; } }
+/* WhatsApp-like panes on mobile */
+@media (max-width: 768px) {
+  .panes-grid { grid-template-columns: 1fr; }
+  .panes-grid:not(.panes-focus) .pane-card-output,
+  .panes-grid:not(.panes-focus) .pane-chat-compose,
+  .panes-grid:not(.panes-focus) .pane-card-actions { display: none !important; }
+  .panes-grid:not(.panes-focus) .pane-card { cursor: pointer; }
+  .panes-grid.panes-focus .pane-card:not(:focus-within) {}
+  .panes-focus-banner { position: sticky; top: 0; z-index: 5; background: var(--bg-surface); padding: 8px 0; }
+}
