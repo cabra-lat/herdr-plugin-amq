@@ -1486,8 +1486,8 @@ import { wireGlobals } from './ui.js?v=1';
     navViewBoard?.classList.toggle('active', showBoard);
     navViewPanes?.classList.toggle('active', showPanes);
     navViewMetrics?.classList.toggle('active', showMetrics);
-    if (showPanes) renderPaneCards();
-    if (showBoard) { renderBoard(); renderCoordinatorMetrics(); }
+    if (showPanes) { renderPaneCards(); fetchPanes(); }
+    if (showBoard) { renderBoard(); renderCoordinatorMetrics(); fetchBoard(); }
     if (showMail) renderList();
   }
 
