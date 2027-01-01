@@ -1694,84 +1694,89 @@ import { wireGlobals } from './ui.js?v=1';
   }
 
   function renderPaneCards() {
-    if (!panesGridEl) return;
+    const listEl = panesGridEl;
+    const chatPane = document.getElementById('panes-chat-pane');
+    const chatBody = document.getElementById('panes-chat-pane-body');
+    const chatTitle = document.getElementById('panes-chat-title');
+    const chatStatus = document.getElementById('panes-chat-status');
+    const layout = document.getElementById('panes-layout');
+    const backBtn = document.getElementById('panes-back-btn');
+    if (!listEl) return;
     renderPanesFocusBanner();
     const list = Array.isArray(panesStore.getState().panes) ? panesStore.getState().panes : [];
-    const focus = panesStore.getState().focus || "";
-    const active = document.activeElement;
-    const activeInputHandle = active?.dataset?.paneChatInput || null;
-    const activeInputValue = activeInputHandle ? active.value : null;
-    const activeSelStart = activeInputHandle ? active.selectionStart : null;
-    const activeSelEnd = activeInputHandle ? active.selectionEnd : null;
-    const scrollByHandle = {};
-    panesGridEl.querySelectorAll('.pane-chat').forEach(el => {
-      const card = el.closest('[data-pane-handle]');
-      if (card) scrollByHandle[card.dataset.paneHandle] = { top: el.scrollTop, nearBottom: (el.scrollHeight - el.scrollTop - el.clientHeight) < 80 };
-    });
+    const selected = panesStore.getState().focus || (list[0]?.handle || null);
+    if (!panesStore.getState().focus && selected) panesStore.setState({ focus: selected });
+
+    // render list
     if (!list.length) {
-      panesGridEl.innerHTML = `<div class="kanban-empty">${escapeHtml(t("panes.empty"))}</div>`;
+      listEl.innerHTML = `<div class="kanban-empty">${escapeHtml(t("panes.empty"))}</div>`;
+      if (chatBody) chatBody.innerHTML = '<div class="kanban-empty">No agents.</div>';
       return;
     }
-    const keys = list.map(p => p.handle).join('|');
-    const existingKeys = [...panesGridEl.querySelectorAll('[data-pane-handle]')].map(el => el.dataset.paneHandle).join('|');
-    if (keys !== existingKeys) {
-      panesGridEl.innerHTML = list.map((p) => `<article class="pane-card" data-pane-handle="${escapeHtml(p.handle)}">${paneCardInnerHTML(p, paneDeps())}</article>`).join("");
-      panesGridEl.querySelectorAll('.pane-card').forEach((card) => wirePaneCard(card, paneDeps()));
-    } else {
-      // in-place update (no full rebuild)
-      list.forEach((p) => {
-        const card = panesGridEl.querySelector('[data-pane-handle="' + CSS.escape(p.handle) + '"]');
-        if (!card) return;
-        const wasTyping = activeInputHandle === p.handle;
-        // update header/status/time
-        const agent = state.agents.find((a) => a.handle === p.handle);
-        const statusView = agentStatusView(agent || { handle: p.handle, status: "offline" });
-        const task = getAgentTask(p.handle);
-        const activity = agent ? agentActivityText(agent, task) : t("panes.noActivity");
-        const message = latestHangoutMessage({ handle: p.handle });
-        const messageText = message ? message.snippet || message.body || t("panes.noReport") : t("panes.noReport");
-        const timeEl = card.querySelector('.pane-card-time'); if (timeEl) timeEl.textContent = hangoutTimestamp(p.at);
-        const pill = card.querySelector('.presence-status-pill'); if (pill) { pill.className = 'presence-status-pill ' + statusView.tone; pill.textContent = statusView.label; if (statusView.stale) pill.dataset.stale = 'true'; else delete pill.dataset.stale; }
-        const subs = card.querySelectorAll('.pane-card-sub');
-        if (subs[0]) { const strong = subs[0].querySelector('strong'); if (strong) strong.textContent = activity; }
-        if (subs[1]) { const span = subs[1].querySelectorAll('span')[1]; if (span) span.textContent = task ? task.title : t("panes.noTask"); }
-        if (subs[2]) { const span = subs[2].querySelector('.hangout-message'); if (span) span.textContent = messageText; }
-        // update chat/output (input is separate, safe to update while typing)
-        {
-          const chatEl = card.querySelector('.pane-chat');
-          const preEl = card.querySelector('pre.pane-card-output');
-          if (chatEl && p.kind === 'opencode-session' && Array.isArray(p.messages)) {
-            const key = String(p.messages.length) + ':' + String(p.messages[p.messages.length-1]?.id || p.messages[p.messages.length-1]?.time?.created || '');
-            if (chatEl.dataset.renderKey !== key) {
-              chatEl.innerHTML = renderPaneChat(p.messages);
-              chatEl.dataset.renderKey = key;
-            }
-          } else if (preEl) {
-            const key = p.ok ? (p.output || "(empty)") : 'err';
-            if (preEl.dataset.renderKey !== key) {
-              preEl.textContent = p.ok ? (p.output || "(empty)") : t("panes.unavailableCard");
-              preEl.dataset.renderKey = key;
-            }
-          }
-        }
+    listEl.innerHTML = list.map((p) => {
+      const agent = state.agents.find((a) => a.handle === p.handle);
+      const statusView = agentStatusView(agent || { handle: p.handle, status: "offline" });
+      const message = latestHangoutMessage({ handle: p.handle });
+      const snippet = (message ? (message.snippet || message.body || "") : (p.output || "")).replace(/\s+/g,' ').slice(0, 90);
+      const active = p.handle === selected ? ' active' : '';
+      return `<button type="button" class="pane-list-item${active}" data-pane-select="${escapeHtml(p.handle)}">
+        <div class="pane-list-top"><strong class="pane-list-name">${escapeHtml(p.handle)}</strong><span class="pane-list-time">${escapeHtml(hangoutTimestamp(p.at))}</span></div>
+        <div class="pane-list-mid"><span class="presence-status-pill ${statusView.tone}"${statusView.stale ? ' data-stale="true"' : ""}>${statusView.label}</span></div>
+        <div class="pane-list-snippet">${escapeHtml(snippet || t("panes.noReport"))}</div>
+      </button>`;
+    }).join('');
+
+    listEl.querySelectorAll('[data-pane-select]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        panesStore.setState({ focus: btn.dataset.paneSelect });
+        renderPaneCards();
       });
-    }
-    // restore scroll + focus
-    panesGridEl.querySelectorAll('.pane-chat').forEach(el => {
-      const card = el.closest('[data-pane-handle]');
-      const prev = card ? scrollByHandle[card.dataset.paneHandle] : null;
-      if (prev && !prev.nearBottom && prev.top > 0) el.scrollTop = prev.top;
-      else el.scrollTop = el.scrollHeight;
     });
-    if (activeInputHandle) {
-      const inp = panesGridEl.querySelector('[data-pane-chat-input="' + CSS.escape(activeInputHandle) + '"]');
-      if (inp) {
-        if (activeInputValue !== null && inp.value !== activeInputValue) inp.value = activeInputValue;
-        inp.focus({ preventScroll: true });
-        try { if (activeSelStart != null) inp.setSelectionRange(activeSelStart, activeSelEnd); } catch {}
+
+    // render chat
+    const p = list.find(x => x.handle === selected) || list[0];
+    if (!p) return;
+    if (chatTitle) chatTitle.textContent = p.handle;
+    const agent = state.agents.find((a) => a.handle === p.handle);
+    const statusView = agentStatusView(agent || { handle: p.handle, status: "offline" });
+    if (chatStatus) chatStatus.textContent = statusView.label;
+
+    const wasTyping = document.activeElement?.dataset?.paneChatInput === p.handle;
+    const inputVal = wasTyping ? document.activeElement.value : null;
+    const existingChat = chatBody?.querySelector('.pane-chat');
+    const prevScroll = existingChat ? { top: existingChat.scrollTop, nearBottom: (existingChat.scrollHeight - existingChat.scrollTop - existingChat.clientHeight) < 80 } : { nearBottom: true, top: 0 };
+
+    if (chatBody) {
+      const chat = (p.kind === "opencode-session" && Array.isArray(p.messages))
+        ? `<div class="pane-card-output pane-chat" id="pane-chat-active">${renderPaneChat(p.messages)}</div>`
+        : `<pre class="pane-card-output">${p.ok ? escapeHtml(p.output || "(empty)") : escapeHtml(t("panes.unavailableCard"))}</pre>`;
+      chatBody.innerHTML = chat + (p.kind === "opencode-session" ? `
+          <div class="pane-chat-compose">
+            <input class="pane-chat-input" data-pane-chat-input="${escapeHtml(p.handle)}" placeholder="Message ${escapeHtml(p.handle)}..." />
+            <button type="button" class="btn btn-primary" id="pane-chat-send-btn" data-pane-handle="${escapeHtml(p.handle)}">Send</button>
+          </div>` : '');
+      const newChatEl = chatBody.querySelector('.pane-chat');
+      if (newChatEl) { if (prevScroll.nearBottom) newChatEl.scrollTop = newChatEl.scrollHeight; else newChatEl.scrollTop = prevScroll.top; }
+      const btn = chatBody.querySelector('#pane-chat-send-btn');
+      const inp = chatBody.querySelector('[data-pane-chat-input]');
+      if (btn && inp) {
+        btn.addEventListener('click', async () => {
+          const text = inp.value.trim(); if (!text) return;
+          btn.disabled = true;
+          try {
+            const res = await fetch('/api/session-prompt', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ handle: p.handle, text }) });
+            const data = await res.json().catch(()=> ({}));
+            if (res.ok && data.ok) { inp.value=''; fetchPanes(); } else { alert(data.error || 'send failed'); }
+          } finally { btn.disabled = false; }
+        });
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); btn.click(); } });
+        if (wasTyping && inputVal != null) { inp.value = inputVal; inp.focus({ preventScroll: true }); }
       }
     }
-    requestAnimationFrame(fitVisiblePaneOutputs);
+
+    const isMobile = window.innerWidth <= 768;
+    layout?.classList.toggle('mobile-chat-open', isMobile && !!selected && panesStore.getState().focus != null);
+    if (backBtn) backBtn.onclick = () => { panesStore.setState({ focus: null }); renderPaneCards(); };
   }
 
   async function fetchBoard() {

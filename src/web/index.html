@@ -427,12 +427,32 @@
           </div>
         </div>
         <div id="panes-loading-wrap" class="hidden"><div id="panes-loading-bar" class="loading-bar" aria-hidden="true"></div><div id="panes-loading-label" class="loading-bar-label"></div></div>
-        <div class="panes-focus-banner hidden" id="panes-focus-banner">
+        <div class="panes-layout" id="panes-layout">
+          <div class="panes-list-pane" id="panes-list-pane">
+            <div class="panes-list-header">
+              <strong>Agents</strong>
+              <span class="board-subtitle" id="panes-count"></span>
+            </div>
+            <div class="panes-list" id="panes-grid">
+              <div class="kanban-empty">Open this view to load live pane tails.</div>
+            </div>
+          </div>
+          <div class="panes-chat-pane" id="panes-chat-pane">
+            <div class="panes-chat-header">
+              <button class="icon-btn-small panes-back-btn" id="panes-back-btn" type="button" aria-label="Back">←</button>
+              <div class="panes-chat-header-copy">
+                <strong id="panes-chat-title">Select an agent</strong>
+                <span id="panes-chat-status" class="board-subtitle"></span>
+              </div>
+            </div>
+            <div class="panes-chat-body" id="panes-chat-pane-body">
+              <div class="kanban-empty">Select an agent to open chat.</div>
+            </div>
+          </div>
+        </div>
+        <div class="panes-focus-banner hidden" id="panes-focus-banner" style="display:none!important">
           <span>Focusing <strong id="panes-focus-name"></strong></span>
           <button class="btn btn-secondary" id="clear-panes-focus-btn" type="button">Show all lanes</button>
-        </div>
-        <div class="panes-grid" id="panes-grid">
-          <div class="kanban-empty">Open this view to load live pane tails.</div>
         </div>
       </div>
 
@@ -976,7 +996,7 @@
   </aside>
 
   <script src="i18n.js?v=1"></script>
-  <script type="module" src="app.js?v=35"></script>
+  <script type="module" src="app.js?v=36"></script>
 
 </body>
 </html>
