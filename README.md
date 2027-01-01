@@ -27,7 +27,7 @@ Synchronous chat rooms and blocking `wait` loops fall apart for turn-based codin
 
 ### The missing piece: the doorbell bridge
 
-The bridge daemon continuously inspects agent inboxes. When an agent is `idle` or `done` in its Herdr terminal pane and has unread mail or an assigned backlog card, the bridge **rings the doorbell** via `herdr agent prompt`. The sleeping agent wakes up, drains its inbox, does the work, replies on-thread, and goes back to sleep.
+The bridge daemon continuously inspects agent inboxes. When an agent is `idle` or `done` in its Herdr terminal pane and has unread mail or an assigned backlog card, the bridge **rings the doorbell** via `herdr agent prompt`. The sleeping agent wakes up, drains its inbox, does the work, updates task state/proof as it moves, and replies on-thread only when a response is needed (no acknowledgement-only replies). Silence is not acceptable when work moves or stalls: if stalled, blocked, or handing off, post one concise blocker/update with evidence/blocker.
 
 ```mermaid
 flowchart TD
@@ -37,7 +37,7 @@ flowchart TD
     H_BUSY["working → Leave alone (no spam)"]
     H_BLOCKED["blocked → Alert coordinator / human"]
     H_IDLE["idle / done → RING DOORBELL<br/>(herdr agent prompt)"]
-    AGENT["Awakened Agent<br/>1. drain inbox<br/>2. claim task & execute<br/>3. reply on-thread<br/>4. back to sleep"]
+    AGENT["Awakened Agent<br/>1. drain inbox<br/>2. claim task & execute<br/>3. update task state/proof<br/>4. reply on-thread only if needed"]
     AGMAIL["AGmail Dashboard<br/>http://127.0.0.1:8505 (Strictly Local)"]
 
     AMQ -->|New mail arrives| DAEMON
@@ -155,7 +155,7 @@ AGmail is a local webmail and Kanban interface for the swarm. It provides:
 2. The bridge sees the unread Maildir item or assigned backlog card.
 3. Herdr reports whether the target agent is working, idle, done, or blocked.
 4. Only an actionable agent is prompted to drain and claim the work.
-5. The agent replies on the original thread and attaches evidence when needed.
+5. The agent updates task state/proof (claim/heartbeat/note/block/done) as work moves, replies on-thread only when action or an answer is needed (no acknowledgement-only replies), and posts one concise blocker/update with evidence when stalled, blocked, or handing off.
 6. AGmail shows the message, task, status, and proof in one local view.
 
 ## AGmail visual tour

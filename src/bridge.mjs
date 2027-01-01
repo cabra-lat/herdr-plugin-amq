@@ -637,7 +637,9 @@ function buildRequiredDoorbellActions(handle, context) {
     actions.push(`You own ${context.board.doing} in-progress card(s), none currently stalled. Record liveness with \`herdr-amq task heartbeat <id> --me ${handle}\` when you are still working: it is the honest declaration that you are present, and it is read as a lease, not as progress. Notes are narration, never liveness.`);
   }
   if (context.mail.count > 0) {
-    actions.push("Reply only when a message explicitly requests action or asks a question; do not send an acknowledgement-only reply. After replying, continue the assigned work.");
+    actions.push("Reply only when a message explicitly requests action or asks a question; do not send an acknowledgement-only reply. When work moves or stalls, update the task card state (claim/heartbeat/note/block/done with proof). If stalled, blocked, or handing off, post one concise blocker/update with evidence/blocker on the original thread; silence is not acceptable when work moves or stalls. After updating, continue the assigned work.");
+  } else if (context.board.backlog > 0 || context.board.doing > 0 || context.board.blocked > 0 || stalled.length > 0) {
+    actions.push("When work moves or stalls, update the task card state (claim/heartbeat/note/block/done with proof). If stalled, blocked, or handing off, post one concise blocker/update with evidence/blocker; silence is not acceptable when work moves or stalls.");
   }
   return actions.join(" ");
 }
@@ -869,7 +871,7 @@ export function buildCoordinatorAlertPrompt(alert) {
     }
   }
   lines.push("Classify each card as delegate, re-scope/unblock, wait-with-owner, or close/superseded; return the next actor.");
-  lines.push("Coordinator owns triage and approvals; decide and proceed, recording the decision and evidence.");
+  lines.push("Coordinator owns triage and approvals; decide and proceed, recording the decision and evidence. Update task card state when work moves or stalls (claim/heartbeat/note/block/done with proof). If stalled, blocked, or handing off, post one concise blocker/update with evidence/blocker; silence is not acceptable when work moves or stalls.");
   return boundDoorbellPrompt(lines.join("\n"));
 }
 
@@ -931,6 +933,7 @@ function buildOwnerResumePrompt(card) {
     // move, and it is offered rather than taken.
     lines.push("This lease has lapsed a second time, so the card may be held by a process that is gone. If you cannot act on it, say so and it can be reassigned to a lane that can pick it up cold.");
   }
+  lines.push("If you act, update the task card state when work moves or stalls (heartbeat/note/block/done with proof). If stalled, blocked, or handing off, post one concise blocker/update with evidence/blocker; silence is not acceptable when work moves or stalls.");
   lines.push("This is advisory. It is not an instruction to restart, and arrival is not a reason to discard anything.");
   return lines.join("\n");
 }
@@ -1242,7 +1245,7 @@ export function runManualCoordinatorDoorbell({
   const text = [
     "Manual coordinator doorbell requested from the AGmail dashboard.",
     "Review current swarm metrics, blocked work, and queue state, then delegate or re-scope as needed.",
-    "Coordinator owns triage and approvals; decide and proceed, recording the decision and evidence.",
+    "Coordinator owns triage and approvals; decide and proceed, recording the decision and evidence. Update task card state when work moves or stalls (claim/heartbeat/note/block/done with proof). If stalled, blocked, or handing off, post one concise blocker/update with evidence/blocker; silence is not acceptable when work moves or stalls.",
   ].join("\n");
   const ok = prompt("coordinator", text, dryRun || !allowPrompt);
   const prompted = Boolean(ok && allowPrompt && !dryRun);
