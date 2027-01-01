@@ -2014,19 +2014,18 @@ function setupPullToRefresh() {
     const threshold = 50;
 
     function getActiveScrollableContainer() {
-      if (state.currentView === "board") {
-        return document.querySelector(".kanban-grid") || boardViewSection;
-      }
-      if (state.detailOpen && !mailDetailViewEl.classList.contains("hidden")) {
-        return mailDetailViewEl;
-      }
-      return mailListViewEl;
+      if (state.currentView === "board") return boardViewSection;
+      if (state.currentView === "panes") return panesViewSection;
+      if (state.currentView === "metrics") return metricsViewSection;
+      if (state.detailOpen && !mailDetailViewEl.classList.contains("hidden")) return mailDetailViewEl;
+      if (state.currentView === "mail") return mailListViewEl;
+      return null;
     }
 
     function isAtTop() {
       const container = getActiveScrollableContainer();
-      if (!container) return window.scrollY <= 0;
-      return container.scrollTop <= 1 && window.scrollY <= 0;
+      if (!container) return false;
+      return container.scrollTop <= 0;
     }
 
     async function triggerReload() {
