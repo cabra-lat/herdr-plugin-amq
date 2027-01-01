@@ -1477,6 +1477,8 @@ import { wireGlobals } from './ui.js?v=1';
     const showMetrics = view === 'metrics';
     contentSplitterEl?.classList.toggle('hidden', !showMail);
     document.querySelector('.mail-toolbar')?.classList.toggle('hidden', !showMail);
+    document.querySelector('.category-tabs')?.classList.toggle('hidden', !showMail);
+    document.getElementById('mail-view-section')?.classList.toggle('hidden', !showMail);
     boardViewSection?.classList.toggle('hidden', !showBoard);
     panesViewSection?.classList.toggle('hidden', !showPanes);
     metricsViewSection?.classList.toggle('hidden', !showMetrics);
