@@ -563,6 +563,7 @@ export function startWebServer({
         totalUnread += listInbox(amqRoot, h).length;
       }
 
+      const doorbellBackend = (process.env.AMQ_DOORBELL_BACKEND || process.env.AMQ_DELIVERY || "herdr").toLowerCase();
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(
         JSON.stringify({
@@ -573,6 +574,7 @@ export function startWebServer({
           totalUnread,
           agentCount: handles.length,
           storage: getStorageUsage(amqRoot),
+          doorbellBackend,
         })
       );
       return;
